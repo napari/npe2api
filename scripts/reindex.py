@@ -3,7 +3,7 @@
 It processes and validates the data written to public/manifest from npe2 fetch
 Then also searches conda and github for additional info.
 
-See also scripts/bigquery.py, which runs ~every 2 hours, to double check the napari
+See also scripts/bigquery.py, which runs once a day, to double check the napari
 classifier from the official public database (rather than parsing pypi.org html).
 """
 
