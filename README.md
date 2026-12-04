@@ -14,6 +14,7 @@ The endpoint for the API is: <https://api.napari.org>
 | Summary info     | [/api/extended_summary](https://api.napari.org/api/extended_summary) |                                                  |
 | PyPI information |                                                                      | For an individual plugin: /api/pypi/{pypi_name}  |
 | Conda index      | [/api/conda](https://api.napari.org/api/conda)                       | For an individual plugin: /api/conda/{pypi_name} |
+| Conda feedstocks | [/feedstocks.json](https://api.napari.org/feedstocks.json)           | conda-forge feedstock, maintainers and teams     |
 | Fetch errors     | [/errors.json](https://api.napari.org/errors.json)                   |                                                  |
 | manifests        | For an individual manifest: /api/manifest/{plugin_name}              |                                                  |
 

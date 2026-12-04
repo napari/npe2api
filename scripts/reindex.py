@@ -8,6 +8,7 @@ classifier from the official public database (rather than parsing pypi.org html)
 """
 
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -49,6 +50,14 @@ class SummaryDict(TypedDict):
     conda_versions: list[str]
 
 
+class FeedstockDict(TypedDict):
+    """Structure of the values in feedstocks.json."""
+
+    feedstock: str
+    maintainers: list[str]
+    teams: list[str]
+
+
 HERE = Path(__file__)
 # Path to the public directory in this repo
 PUBLIC = HERE.parent.parent / "public"
@@ -58,6 +67,10 @@ READER_INDEX: defaultdict[str, list[PluginName]] = defaultdict(list)
 PYPI_INDEX: list["SummaryDict"] = []
 # anaconda api
 ANACONDA_ORG = "https://api.anaconda.org/package/{channel}/{package}"
+# conda-forge package name -> names of the feedstocks that build it
+FEEDSTOCK_OUTPUTS = "https://raw.githubusercontent.com/conda-forge/feedstock-outputs/single-file/feedstock-outputs.json"
+# recipes as parsed by the conda-forge bot, one file per feedstock
+FEEDSTOCK_ATTRS = "https://raw.githubusercontent.com/conda-forge/conda-forge-bot-data-node_attrs/main/{path}"
 
 
 def _normname(name: str, delim="-") -> str:
@@ -138,6 +151,47 @@ def installable_versions(info: dict[str, Any]) -> set[str]:
         f["version"] for f in info.get("files", []) if "broken" not in f["labels"]
     }
     return working.intersection(info.get("versions", []))
+
+
+def feedstock_data(feedstock: str) -> FeedstockDict:
+    """Fetch the maintainers listed in a conda-forge recipe.
+
+    Teams are listed as `org/team`, e.g. `conda-forge/napari`.
+    """
+    # the bot spreads its files over folders named after the file name's hash
+    file_name = f"{feedstock}.json"
+    shard = hashlib.sha1(file_name.encode()).hexdigest()[:5]
+    url = FEEDSTOCK_ATTRS.format(path="/".join([*shard, file_name]))
+    with request.urlopen(url) as resp:
+        listed = json.load(resp)["meta_yaml"]["extra"]["recipe-maintainers"]
+    return {
+        "feedstock": feedstock,
+        "maintainers": sorted((m for m in listed if "/" not in m), key=str.lower),
+        "teams": sorted((m for m in listed if "/" in m), key=str.lower),
+    }
+
+
+def feedstock_index(
+    conda_index: dict[str, str | None], previous: dict[str, FeedstockDict]
+) -> dict[str, FeedstockDict]:
+    """Map plugins on conda-forge to their feedstock and its maintainers.
+
+    A plugin whose feedstock can't be fetched keeps its `previous` entry.
+    """
+    with request.urlopen(FEEDSTOCK_OUTPUTS) as resp:
+        outputs = json.load(resp)
+
+    def fetch(item: tuple[str, str]) -> tuple[str, FeedstockDict | None]:
+        name, full_name = item
+        try:
+            return name, feedstock_data(outputs[full_name.split("/")[-1]][0])
+        except Exception as exc:
+            print(f"{name} feedstock -> {type(exc)}: {exc}", file=sys.stderr)
+            return name, previous.get(name)
+
+    on_conda = [(name, full) for name, full in conda_index.items() if full]
+    with ThreadPoolExecutor() as pool:
+        return {name: info for name, info in pool.map(fetch, on_conda) if info}
 
 
 if __name__ == "__main__":
@@ -266,6 +320,16 @@ if __name__ == "__main__":
 
         # write summary map of pypi package name to conda channel/name
         (PUBLIC / "conda.json").write_text(json.dumps(CONDA_INDEX, indent=2))
+
+        # write map of pypi package name to conda-forge feedstock and maintainers
+        FEEDSTOCKS = PUBLIC / "feedstocks.json"
+        previous = json.loads(FEEDSTOCKS.read_text()) if FEEDSTOCKS.exists() else {}
+        try:
+            feedstocks = feedstock_index(CONDA_INDEX, previous)
+        except Exception as exc:
+            print(f"feedstocks not updated -> {type(exc)}: {exc}", file=sys.stderr)
+        else:
+            FEEDSTOCKS.write_text(json.dumps(feedstocks, indent=2))
 
         # update the main index (summary) with the conda versions
         # de-dupe and sort as in scripts/bigquery.py
