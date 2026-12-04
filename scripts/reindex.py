@@ -48,12 +48,15 @@ class SummaryDict(TypedDict):
     project_url: list[str]
     pypi_versions: list[str]
     conda_versions: list[str]
+    conda_feedstock: str | None
+    conda_maintainers: list[str]
+    conda_teams: list[str]
 
 
 class FeedstockDict(TypedDict):
-    """Structure of the values in feedstocks.json."""
+    """Structure of `feedstock` in conda/{package}.json."""
 
-    feedstock: str
+    name: str
     maintainers: list[str]
     teams: list[str]
 
@@ -165,21 +168,25 @@ def feedstock_data(feedstock: str) -> FeedstockDict:
     with request.urlopen(url) as resp:
         listed = json.load(resp)["meta_yaml"]["extra"]["recipe-maintainers"]
     return {
-        "feedstock": feedstock,
+        "name": feedstock,
         "maintainers": sorted((m for m in listed if "/" not in m), key=str.lower),
         "teams": sorted((m for m in listed if "/" in m), key=str.lower),
     }
 
 
 def feedstock_index(
-    conda_index: dict[str, str | None], previous: dict[str, FeedstockDict]
-) -> dict[str, FeedstockDict]:
-    """Map plugins on conda-forge to their feedstock and its maintainers.
+    conda_index: dict[str, str | None], conda_dir: Path
+) -> dict[str, FeedstockDict | None]:
+    """Map every plugin on conda-forge to its feedstock.
 
-    A plugin whose feedstock can't be fetched keeps its `previous` entry.
+    A plugin whose feedstock can't be fetched keeps the one in its file in `conda_dir`.
     """
-    with request.urlopen(FEEDSTOCK_OUTPUTS) as resp:
-        outputs = json.load(resp)
+    try:
+        with request.urlopen(FEEDSTOCK_OUTPUTS) as resp:
+            outputs = json.load(resp)
+    except Exception as exc:
+        print(f"feedstock outputs -> {type(exc)}: {exc}", file=sys.stderr)
+        outputs = {}
 
     def fetch(item: tuple[str, str]) -> tuple[str, FeedstockDict | None]:
         name, full_name = item
@@ -187,11 +194,15 @@ def feedstock_index(
             return name, feedstock_data(outputs[full_name.split("/")[-1]][0])
         except Exception as exc:
             print(f"{name} feedstock -> {type(exc)}: {exc}", file=sys.stderr)
-            return name, previous.get(name)
+            last = conda_dir / f"{name}.json"
+            if not last.exists():
+                return name, None
+            return name, json.loads(last.read_text()).get("feedstock")
 
-    on_conda = [(name, full) for name, full in conda_index.items() if full]
     with ThreadPoolExecutor() as pool:
-        return {name: info for name, info in pool.map(fetch, on_conda) if info}
+        return dict(
+            pool.map(fetch, ((n, full) for n, full in conda_index.items() if full))
+        )
 
 
 if __name__ == "__main__":
@@ -293,7 +304,7 @@ if __name__ == "__main__":
         CONDA.mkdir(exist_ok=True)
 
         # conda summary, mapping from pypi package name to conda channel/name
-        CONDA_INDEX: dict[str, str] = {}
+        CONDA_INDEX: dict[str, str | None] = {}
 
         # fetch the index
         channel = "conda-forge"
@@ -307,10 +318,17 @@ if __name__ == "__main__":
                 )
             )
         for package_name, info in data.items():
+            CONDA_INDEX[canonicalize_name(package_name)] = info.get("full_name")
+
+        # anaconda.org doesn't know the feedstock, so add it to the conda info
+        feedstocks = feedstock_index(CONDA_INDEX, CONDA)
+
+        for package_name, info in data.items():
             normalized_name = canonicalize_name(package_name)
-            CONDA_INDEX[normalized_name] = info.get("full_name")
             if not info:
                 continue
+
+            info["feedstock"] = feedstocks[normalized_name]
 
             # pop ndownloads, since it makes for an unnecessarily noisy git history
             for file in info.get("files", []):
@@ -321,21 +339,16 @@ if __name__ == "__main__":
         # write summary map of pypi package name to conda channel/name
         (PUBLIC / "conda.json").write_text(json.dumps(CONDA_INDEX, indent=2))
 
-        # write map of pypi package name to conda-forge feedstock and maintainers
-        FEEDSTOCKS = PUBLIC / "feedstocks.json"
-        previous = json.loads(FEEDSTOCKS.read_text()) if FEEDSTOCKS.exists() else {}
-        try:
-            feedstocks = feedstock_index(CONDA_INDEX, previous)
-        except Exception as exc:
-            print(f"feedstocks not updated -> {type(exc)}: {exc}", file=sys.stderr)
-        else:
-            FEEDSTOCKS.write_text(json.dumps(feedstocks, indent=2))
-
-        # update the main index (summary) with the conda versions
+        # update the main index (summary) with the conda versions and feedstocks
         # de-dupe and sort as in scripts/bigquery.py
         for pkg in EXTENDED_SUMMARY:
-            versions = installable_versions(data.get(pkg["name"], {}))
+            info = data.get(pkg["name"], {})
+            versions = installable_versions(info)
             pkg["conda_versions"] = sorted(versions, key=Version, reverse=True)
+            feedstock = info.get("feedstock") or {}
+            pkg["conda_feedstock"] = feedstock.get("name")
+            pkg["conda_maintainers"] = feedstock.get("maintainers", [])
+            pkg["conda_teams"] = feedstock.get("teams", [])
 
     # write out data to public locations
     (PUBLIC / "extended_summary.json").write_text(
