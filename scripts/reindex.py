@@ -131,6 +131,15 @@ def conda_data_wrapper(args):
     return conda_data(*args)
 
 
+def installable_versions(info: dict[str, Any]) -> set[str]:
+    """Return the versions with at least one file that is not marked as broken."""
+    # `files` can also have files that are not in the channel, so start from `versions`
+    working = {
+        f["version"] for f in info.get("files", []) if "broken" not in f["labels"]
+    }
+    return working.intersection(info.get("versions", []))
+
+
 if __name__ == "__main__":
     # the classifiers endpoint is populated by scripts/bigquery.py and it
     # contains the list of active versions on PyPI with the napari classifier -
@@ -261,8 +270,8 @@ if __name__ == "__main__":
         # update the main index (summary) with the conda versions
         # de-dupe and sort as in scripts/bigquery.py
         for pkg in EXTENDED_SUMMARY:
-            versions = data.get(pkg["name"], {}).get("versions", [])
-            pkg["conda_versions"] = sorted(set(versions), key=Version, reverse=True)
+            versions = installable_versions(data.get(pkg["name"], {}))
+            pkg["conda_versions"] = sorted(versions, key=Version, reverse=True)
 
     # write out data to public locations
     (PUBLIC / "extended_summary.json").write_text(
