@@ -1,0 +1,322 @@
+{
+  "info": {
+    "author": "Seongbin Lim",
+    "author_email": "sungbin246@gmail.com",
+    "bugtrack_url": null,
+    "classifiers": [
+      "Development Status :: 2 - Pre-Alpha",
+      "Framework :: napari",
+      "Intended Audience :: Developers",
+      "Operating System :: OS Independent",
+      "Programming Language :: Python",
+      "Programming Language :: Python :: 3",
+      "Programming Language :: Python :: 3 :: Only",
+      "Programming Language :: Python :: 3.11",
+      "Programming Language :: Python :: 3.12",
+      "Programming Language :: Python :: 3.13",
+      "Programming Language :: Python :: 3.14",
+      "Topic :: Scientific/Engineering :: Image Processing"
+    ],
+    "description": "# napari-point-proofread\nhttps://github.com/LaboratoryOpticsBiosciences/napari-point-proofread\n\n[![License MIT](https://img.shields.io/pypi/l/napari-point-proofread.svg?color=green)](https://github.com/LaboratoryOpticsBiosciences/napari-point-proofread/raw/main/LICENSE)\n[![PyPI](https://img.shields.io/pypi/v/napari-point-proofread.svg?color=green)](https://pypi.org/project/napari-point-proofread)\n[![Python Version](https://img.shields.io/pypi/pyversions/napari-point-proofread.svg?color=green)](https://python.org)\n[![tests](https://github.com/LaboratoryOpticsBiosciences/napari-point-proofread/workflows/tests/badge.svg)](https://github.com/LaboratoryOpticsBiosciences/napari-point-proofread/actions)\n[![codecov](https://codecov.io/gh/LaboratoryOpticsBiosciences/napari-point-proofread/branch/main/graph/badge.svg)](https://codecov.io/gh/LaboratoryOpticsBiosciences/napari-point-proofread)\n[![napari hub](https://img.shields.io/endpoint?url=https://api.napari-hub.org/shields/napari-point-proofread)](https://napari-hub.org/plugins/napari-point-proofread)\n[![npe2](https://img.shields.io/badge/plugin-npe2-blue?link=https://napari.org/stable/plugins/index.html)](https://napari.org/stable/plugins/index.html)\n[![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border-purple.json)](https://github.com/copier-org/copier)\n\nProofreading point annotations on images with napari\n\n----------------------------------\n\n> [!IMPORTANT]\n> Since v0.4.0 this plugin is published as `napari-point-proofread`. It was previously released as `napari-proofread-brainbow` (up to v0.3.3), which is no longer maintained. If you have the old package installed, run `pip uninstall napari-proofread-brainbow` before installing the new one.\n\n\nThis [napari] plugin was generated with [copier] using the [napari-plugin-template].\n\n<!--\nDon't miss the full getting started guide to set up your new package:\nhttps://github.com/napari/napari-plugin-template#getting-started\n\nand review the napari docs for plugin developers:\nhttps://napari.org/stable/plugins/index.html\n-->\n\n## Installation\n\nYou can install `napari-point-proofread` via [pip]:\n\n    pip install napari-point-proofread\n\nIf napari is not already installed, you can install `napari-point-proofread` with napari and Qt via:\n\n    pip install \"napari-point-proofread[all]\"\n\n## Beginner Quick Guide (Step-by-Step)\n\nThis plugin provides two panels in napari:\n\n- **Plugins > Point Proofread > Manual Proofread**\n- **Plugins > Point Proofread > Proofread Predictions (from csv)**\n\n### 1. Open napari and load your data\n\n1. Start napari:\n\n    ```bash\n    napari\n    ```\n2. Drag and drop your image into the viewer (or use **File > Open samples > Make sample data (napari-point-proofread)**).\n3. If you have prediction points, also load the CSV file.\n\n> The plugin will use the features column `class` to color points by class and `probability` to filter predictions by probability.\n\n![Screenshot placeholder: napari with raw image and optional CSV loaded](docs/images/step-1-load-data.png)\n\n### 2. Open the plugin widgets\n\n1. Open **Plugins > Point Proofread > Manual Proofread**.\n2. (Optional) Open **Plugins > Point Proofread > Proofread Predictions (from csv)** if you want to review model predictions.\n\n### 2. Prepare the image for proofreading\n\nIn **Manual Proofread**:\n\n1. Open **Plugins > Point Proofread > Prepare image space for proofreading**.\n2. Select your image in **Image layer**.\n3. Choose you channel axis in **Channel axis**. Then click **Convert to RGB** to create a new RGB layer for proofreading.\n4. Click **Normalize per Channel (perc=99)** to improve visibility.\n5. Use **Contrast max** and **ZYX scale** sliders as needed. This will scale everything in the viewer, including points and grid overlays.\n\n\n![Prepared sample image with image controls](docs/images/step-2-image-prep.png)\n\n\n> Tip: In the napari layer list, right-click an RGB layer and use **Split RGB** when needed (useful for multichannel data).\n\n### 3. Add a grid overlay\n\n1. Open **Plugins > Point Proofread > Proofreading Tools**.\n2. select the image in **Image shape for grid**, choose the number of bins along x and y, then click **make grid**. The labeled grid helps you review the image area by area.\n\n\n![Image with a labeled grid overlay](docs/images/step-3-grid-overlay.png)\n\n> Tip: We created this grid overlay to help you proofread large images in a systematic way. You can hide the grid overlay when not needed. You can now also use the built-in **Grid Overlay** in napari (see **View > CoordinateGrid**).\n\n### 4. Add and classify proofreading points\n\nCreate or select a **Points** layer. In **Point Layer Tools**, choose the layer and adjust **Point size** as needed. Enable **Enable class annotation** to color points by class and display their class number.\n\nChoose a class with **Current class**. New points will use that class. To label existing points, select them in the viewer and click **Assign class to selected**.\n\n\n![Points displayed with class labels and annotation controls](docs/images/step-4-points-annotation.png)\n\n#### You need to go **faaast** to assign classes?\n\nTo review points one at a time, enable **class navigation mode**. The viewer selects the first point and centers the view on it. Use the arrow keys while the napari canvas is focused:\n\n- **Left / Right**: select the previous or next point.\n- **Up / Down**: decrease or increase the selected point's class by one.\n\nThe class change is applied directly to the selected point, and the displayed class number and color update with it. You can create a **Points** layer with the **Add points** tool and click in the canvas to add points; new points inherit **Current class**.\n\n![Gif to show class navigation mode](docs/images/class-navigation-mode.gif)\n\n\n### 5. Filter prediction points by probability (optional)\n\nIn **Proofread Predictions (from csv)**:\n\n1. Open **Plugins > Point Proofread > Post Processing filter**.\n2. Select the loaded prediction points layer.\n3. Set **Min probability** (if your model outputs probabilities) and/or, **Min distance** to suppress nearby detections\n4. Click **Threshold probability (CSV)** to create or update a filtered layer named after the source layer with `_thresholded` appended.\n\n![Prediction points filtered by probability](docs/images/step-5-threshold-predictions.png)\n\n### 6. Compute the F1 score\n\nOpen **Plugins > Point Proofread > Compute score between annotation and detection**. Select the manual annotation layer and prediction layer, set the **greedy threshold** (maximum matching distance in world coordinates), then click **Show greedy matching**. The widget reports the F1 score, true positives, false positives, false negatives, and class-aware scores when both layers have class features. A matching-results layer is added to the viewer to visualize the matches.\n\n![F1 score and matching results](docs/images/step-6-f1-score.png)\n\n> Tip: Those matching depends on the actual `layer.transform` of the layers. If you have scaled the image, make sure that it corresponds to isotropic scaling in the viewer. Otherwise, the matching may be incorrect.\n\n### 7. Save your corrected points\n\n1. Select your final points layer.\n2. Save as CSV from napari.\n3. In the save dialog, set **Files of type** to **Point Proofread (*.csv)**. Otherwise, values that should remain integers (for example, class labels) may not be saved correctly.\n\n\n## Developer Setup\n\nAfter cloning the repository, you can set up a development environment with conda:\n\n### pip\n\n#### Step 1: Create and activate the corresponding conda environment\n\n```\nconda create -n napari-point-proofread -c conda-forge python=3.11 pip -y\nconda activate napari-point-proofread\n```\n\n#### Step 2: Install requirements with pip\n\n```\ncd napari-point-proofread\npip install -e . --group dev\n```\n\n`--group` requires pip >= 25.1.\n\n#### Step 3: Test the plugin by running napari\n\n```\nnapari\n```\n\nThe plugin should appear under *Plugins > Point Proofread*\n\n### With uv\n\n```\nuv sync\nuv run napari\n```\n\nRun the tests with `uv run pytest` (current environment) or `uv run tox` (full matrix).\n\n\n\n\n## Contributing\n\nContributions are very welcome. Tests can be run with [tox], please ensure\nthe coverage at least stays the same before you submit a pull request.\n\n## License\n\nDistributed under the terms of the [MIT] license,\n\"napari-point-proofread\" is free and open source software\n\n## Issues\n\nIf you encounter any problems, please [file an issue] along with a detailed description.\n\n[napari]: https://github.com/napari/napari\n[copier]: https://copier.readthedocs.io/en/stable/\n[@napari]: https://github.com/napari\n[MIT]: http://opensource.org/licenses/MIT\n[BSD-3]: http://opensource.org/licenses/BSD-3-Clause\n[GNU GPL v3.0]: http://www.gnu.org/licenses/gpl-3.0.txt\n[GNU LGPL v3.0]: http://www.gnu.org/licenses/lgpl-3.0.txt\n[Apache Software License 2.0]: http://www.apache.org/licenses/LICENSE-2.0\n[Mozilla Public License 2.0]: https://www.mozilla.org/media/MPL/2.0/index.txt\n[napari-plugin-template]: https://github.com/napari/napari-plugin-template\n\n[napari]: https://github.com/napari/napari\n[tox]: https://tox.readthedocs.io/en/latest/\n[pip]: https://pypi.org/project/pip/\n[PyPI]: https://pypi.org/\n",
+    "description_content_type": "text/markdown",
+    "docs_url": null,
+    "download_url": null,
+    "downloads": {
+      "last_day": -1,
+      "last_month": -1,
+      "last_week": -1
+    },
+    "dynamic": [
+      "License-File"
+    ],
+    "home_page": null,
+    "keywords": null,
+    "license": null,
+    "license_expression": "MIT",
+    "license_files": [
+      "LICENSE"
+    ],
+    "maintainer": null,
+    "maintainer_email": null,
+    "name": "napari-point-proofread",
+    "package_url": "https://pypi.org/project/napari-point-proofread/",
+    "platform": null,
+    "project_url": "https://pypi.org/project/napari-point-proofread/",
+    "project_urls": {
+      "Bug Tracker": "https://github.com/LaboratoryOpticsBiosciences/napari-point-proofread/issues",
+      "Documentation": "https://github.com/LaboratoryOpticsBiosciences/napari-point-proofread#README.md",
+      "Source Code": "https://github.com/LaboratoryOpticsBiosciences/napari-point-proofread",
+      "User Support": "https://github.com/LaboratoryOpticsBiosciences/napari-point-proofread/issues"
+    },
+    "provides_extra": [
+      "all"
+    ],
+    "release_url": "https://pypi.org/project/napari-point-proofread/0.4.3/",
+    "requires_dist": [
+      "napari",
+      "numpy",
+      "magicgui",
+      "qtpy",
+      "pyqt6<6.12",
+      "napari[all]; extra == \"all\""
+    ],
+    "requires_python": ">=3.11",
+    "summary": "Proofreading point annotations on images with napari",
+    "version": "0.4.3",
+    "yanked": false,
+    "yanked_reason": null
+  },
+  "last_serial": 44918437,
+  "ownership": {
+    "organization": null,
+    "roles": [
+      {
+        "role": "Owner",
+        "user": "sbinnee"
+      }
+    ]
+  },
+  "releases": {
+    "0.4.0": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "786ab6e8cb292b4e9a52e1bde68ea302f67834084602b24404511a3e5050d28b"
+        },
+        "digests": {
+          "blake2b_256": "7e0f781334392cdaa390af4662a421c38ee0963f50c1c7eee95ea260bbc4652d",
+          "md5": "c5061a7e917f87b17768b15e682e3f79",
+          "sha256": "3f653d6080a837a91491f0ed5356f69ea92ff342555d289b6232fa4b9da8255b"
+        },
+        "downloads": -1,
+        "filename": "napari_point_proofread-0.4.0-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "c5061a7e917f87b17768b15e682e3f79",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.11",
+        "size": 18173,
+        "upload_time": "2026-11-04T10:19:30",
+        "upload_time_iso_8601": "2026-11-04T10:19:30.239245Z",
+        "url": "https://files.pythonhosted.org/packages/7e/0f/781334392cdaa390af4662a421c38ee0963f50c1c7eee95ea260bbc4652d/napari_point_proofread-0.4.0-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "2e31951c0e1a2fdd530e7ebf1d9c3e5ae3b1f65b085fb60b52df888946b6c2d1",
+          "md5": "7e0ec723a6e3e539e510ba3a7e2e7e1f",
+          "sha256": "5614211f5bd1dd36272e4314dae8b8987cd0a0b96e30eba287a89add67f96b59"
+        },
+        "downloads": -1,
+        "filename": "napari_point_proofread-0.4.0.tar.gz",
+        "has_sig": false,
+        "md5_digest": "7e0ec723a6e3e539e510ba3a7e2e7e1f",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.11",
+        "size": 3684050,
+        "upload_time": "2026-11-04T10:19:32",
+        "upload_time_iso_8601": "2026-11-04T10:19:32.122884Z",
+        "url": "https://files.pythonhosted.org/packages/2e/31/951c0e1a2fdd530e7ebf1d9c3e5ae3b1f65b085fb60b52df888946b6c2d1/napari_point_proofread-0.4.0.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "0.4.1": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "92c2a20841b0d4babab47d858d5b2aeffcc764e9c662d78864c08f9a15281025"
+        },
+        "digests": {
+          "blake2b_256": "1dc798342627b2f6fa850d89d0a25d07019340bf0fab5c0f6b9fb1a4229f2e14",
+          "md5": "a7001aa2d924c781cde7c3c5182c359b",
+          "sha256": "b72ab132a02dda730f40b2debb2824bdf4bfb2bf9078d4c657a50fce665eb484"
+        },
+        "downloads": -1,
+        "filename": "napari_point_proofread-0.4.1-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "a7001aa2d924c781cde7c3c5182c359b",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.11",
+        "size": 26175,
+        "upload_time": "2026-11-24T14:03:48",
+        "upload_time_iso_8601": "2026-11-24T14:03:48.028784Z",
+        "url": "https://files.pythonhosted.org/packages/1d/c7/98342627b2f6fa850d89d0a25d07019340bf0fab5c0f6b9fb1a4229f2e14/napari_point_proofread-0.4.1-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "01d4e5752639edbc2a10fc3eee376e1afb4e95f88d59de4600263753ecd500d1",
+          "md5": "53ba0936f737d75244e98f7bcd83af8b",
+          "sha256": "599f4e7397dca145a15efd19df9a7c30f5a447827fa056fa5731c6b290e9c372"
+        },
+        "downloads": -1,
+        "filename": "napari_point_proofread-0.4.1.tar.gz",
+        "has_sig": false,
+        "md5_digest": "53ba0936f737d75244e98f7bcd83af8b",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.11",
+        "size": 3690969,
+        "upload_time": "2026-11-24T14:03:49",
+        "upload_time_iso_8601": "2026-11-24T14:03:49.218231Z",
+        "url": "https://files.pythonhosted.org/packages/01/d4/e5752639edbc2a10fc3eee376e1afb4e95f88d59de4600263753ecd500d1/napari_point_proofread-0.4.1.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "0.4.2": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "4fc0d851ddf6d81abbb06c6750e79a74ac62da1aa1f24207b04bdb2bf1e96db9"
+        },
+        "digests": {
+          "blake2b_256": "455554207c45dfb60a1e01556da0327d952bb1a67d5688d38f3bd70208ed850e",
+          "md5": "5fae11f07efc59f88ed122655de52bf1",
+          "sha256": "3ae731fc44ded96dd3550def9607fe78d63b1e841126f7e8c8336daf3b84ff94"
+        },
+        "downloads": -1,
+        "filename": "napari_point_proofread-0.4.2-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "5fae11f07efc59f88ed122655de52bf1",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.11",
+        "size": 28587,
+        "upload_time": "2026-12-09T23:21:50",
+        "upload_time_iso_8601": "2026-12-09T23:21:50.863090Z",
+        "url": "https://files.pythonhosted.org/packages/45/55/54207c45dfb60a1e01556da0327d952bb1a67d5688d38f3bd70208ed850e/napari_point_proofread-0.4.2-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "4c0c7c68e5da135c71e72ca2d6a504df8af8eb0d468e15c5ab4183c7d47ed2fe",
+          "md5": "b9770d211f3a0873b6a9cd85cc9a2c65",
+          "sha256": "7c9c2397de7f480ef4fe2cf65e9fbe0a899004e3427a6d61d503e906d1cb7bca"
+        },
+        "downloads": -1,
+        "filename": "napari_point_proofread-0.4.2.tar.gz",
+        "has_sig": false,
+        "md5_digest": "b9770d211f3a0873b6a9cd85cc9a2c65",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.11",
+        "size": 3695562,
+        "upload_time": "2026-12-09T23:21:52",
+        "upload_time_iso_8601": "2026-12-09T23:21:52.130633Z",
+        "url": "https://files.pythonhosted.org/packages/4c/0c/7c68e5da135c71e72ca2d6a504df8af8eb0d468e15c5ab4183c7d47ed2fe/napari_point_proofread-0.4.2.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "0.4.3": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "89c2b1d98a8bbbfaa3debf1f30d9a3917e451f91c25339ad5c0636df52d39f9e"
+        },
+        "digests": {
+          "blake2b_256": "419acf0c5214f25857dde5b83667b1e9ae1820b6844ce33d76b5c568d08b1aa9",
+          "md5": "db07286cd8760e5c084cc0cc3b919f57",
+          "sha256": "4ee1152fea7a3e78a61e9062a3479882c6a9c19bd2ce875dc80e1561f8495d19"
+        },
+        "downloads": -1,
+        "filename": "napari_point_proofread-0.4.3-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "db07286cd8760e5c084cc0cc3b919f57",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.11",
+        "size": 30365,
+        "upload_time": "2026-12-10T23:18:58",
+        "upload_time_iso_8601": "2026-12-10T23:18:58.704412Z",
+        "url": "https://files.pythonhosted.org/packages/41/9a/cf0c5214f25857dde5b83667b1e9ae1820b6844ce33d76b5c568d08b1aa9/napari_point_proofread-0.4.3-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "4474305084034cd0c5e769e4eb177a25ac9667dba16b7e353e38a7783e819d09",
+          "md5": "a9d6b481e60d84eb233702862426b2f6",
+          "sha256": "941f90c48d667cde74392285a8ab0929c50a0dcb3eedb109585c4dec0ffb9b01"
+        },
+        "downloads": -1,
+        "filename": "napari_point_proofread-0.4.3.tar.gz",
+        "has_sig": false,
+        "md5_digest": "a9d6b481e60d84eb233702862426b2f6",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.11",
+        "size": 4602299,
+        "upload_time": "2026-12-10T23:19:00",
+        "upload_time_iso_8601": "2026-12-10T23:19:00.403418Z",
+        "url": "https://files.pythonhosted.org/packages/44/74/305084034cd0c5e769e4eb177a25ac9667dba16b7e353e38a7783e819d09/napari_point_proofread-0.4.3.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ]
+  },
+  "urls": [
+    {
+      "comment_text": null,
+      "core-metadata": {
+        "sha256": "89c2b1d98a8bbbfaa3debf1f30d9a3917e451f91c25339ad5c0636df52d39f9e"
+      },
+      "digests": {
+        "blake2b_256": "419acf0c5214f25857dde5b83667b1e9ae1820b6844ce33d76b5c568d08b1aa9",
+        "md5": "db07286cd8760e5c084cc0cc3b919f57",
+        "sha256": "4ee1152fea7a3e78a61e9062a3479882c6a9c19bd2ce875dc80e1561f8495d19"
+      },
+      "downloads": -1,
+      "filename": "napari_point_proofread-0.4.3-py3-none-any.whl",
+      "has_sig": false,
+      "md5_digest": "db07286cd8760e5c084cc0cc3b919f57",
+      "packagetype": "bdist_wheel",
+      "python_version": "py3",
+      "requires_python": ">=3.11",
+      "size": 30365,
+      "upload_time": "2026-12-10T23:18:58",
+      "upload_time_iso_8601": "2026-12-10T23:18:58.704412Z",
+      "url": "https://files.pythonhosted.org/packages/41/9a/cf0c5214f25857dde5b83667b1e9ae1820b6844ce33d76b5c568d08b1aa9/napari_point_proofread-0.4.3-py3-none-any.whl",
+      "yanked": false,
+      "yanked_reason": null
+    },
+    {
+      "comment_text": null,
+      "core-metadata": false,
+      "digests": {
+        "blake2b_256": "4474305084034cd0c5e769e4eb177a25ac9667dba16b7e353e38a7783e819d09",
+        "md5": "a9d6b481e60d84eb233702862426b2f6",
+        "sha256": "941f90c48d667cde74392285a8ab0929c50a0dcb3eedb109585c4dec0ffb9b01"
+      },
+      "downloads": -1,
+      "filename": "napari_point_proofread-0.4.3.tar.gz",
+      "has_sig": false,
+      "md5_digest": "a9d6b481e60d84eb233702862426b2f6",
+      "packagetype": "sdist",
+      "python_version": "source",
+      "requires_python": ">=3.11",
+      "size": 4602299,
+      "upload_time": "2026-12-10T23:19:00",
+      "upload_time_iso_8601": "2026-12-10T23:19:00.403418Z",
+      "url": "https://files.pythonhosted.org/packages/44/74/305084034cd0c5e769e4eb177a25ac9667dba16b7e353e38a7783e819d09/napari_point_proofread-0.4.3.tar.gz",
+      "yanked": false,
+      "yanked_reason": null
+    }
+  ],
+  "vulnerabilities": []
+}
