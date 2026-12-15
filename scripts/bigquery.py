@@ -11,10 +11,11 @@ Requires Google Cloud credentials, e.g. via GOOGLE_APPLICATION_CREDENTIALS.
 
 import json
 import sys
+import time
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 from google.cloud import bigquery
@@ -76,15 +77,27 @@ def _find_by_classifier(classifier: str) -> dict[str, list[str]]:
     }
 
 
-def _fetch_package_info(normalized_name: str) -> tuple[str, dict | None]:
-    try:
-        with urlopen(f"https://pypi.org/pypi/{normalized_name}/json") as f:
-            info = json.load(f)
-    except HTTPError as e:
-        if e.code == 404:
-            return normalized_name, {}
-        print(f"  ⚠️ HTTP {e.code} fetching {normalized_name}", file=sys.stderr)
-        return normalized_name, None
+def _fetch_package_info(
+    normalized_name: str, attempts: int = 4
+) -> tuple[str, dict | None]:
+    url = f"https://pypi.org/pypi/{normalized_name}/json"
+    for attempt in range(1, attempts + 1):
+        try:
+            with urlopen(url, timeout=30) as f:
+                info = json.load(f)
+            break
+        except HTTPError as e:
+            if e.code == 404:
+                return normalized_name, {}
+            if e.code < 500 or attempt == attempts:
+                print(f"  ⚠️ HTTP {e.code} fetching {normalized_name}", file=sys.stderr)
+                return normalized_name, None
+        except (URLError, OSError) as e:
+            # dropped connections and SSL errors are transient
+            if attempt == attempts:
+                raise
+            print(f"  ↻ retrying {normalized_name}: {e}", file=sys.stderr)
+        time.sleep(2**attempt)
     (PYPI_DIR / f"{normalized_name}.json").write_text(json.dumps(info, indent=2))
     return normalized_name, info
 
