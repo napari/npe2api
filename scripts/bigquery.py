@@ -26,6 +26,9 @@ PUBLIC = Path(__file__).parent.parent / "public"
 PYPI_DIR = PUBLIC / "pypi"
 DENYLIST = Path(__file__).parent.parent / "denylist.toml"
 CLASSIFIER = "Framework :: napari"
+# fail the run, rather than publish a stale index, if more packages than this
+# could not be fetched from PyPI
+MAX_STALE_FRACTION = 0.05
 QUERY = """
 SELECT
   name,
@@ -77,29 +80,46 @@ def _find_by_classifier(classifier: str) -> dict[str, list[str]]:
     }
 
 
+def _previous_package_info(normalized_name: str) -> dict | None:
+    """The package's PyPI JSON from the last successful run, if there is one."""
+    path = PYPI_DIR / f"{normalized_name}.json"
+    if not path.exists():
+        return None
+    return json.loads(path.read_text())
+
+
 def _fetch_package_info(
     normalized_name: str, attempts: int = 4
-) -> tuple[str, dict | None]:
+) -> tuple[str, dict | None, bool]:
+    """Fetch a package's PyPI JSON, as (name, info, fresh).
+
+    Network errors and HTTP 5xx are retried. If PyPI still can't be reached,
+    the copy saved by the last run is used instead (fresh is False), so one
+    bad request doesn't stop the index. A 404 returns {}: the package is gone.
+    """
     url = f"https://pypi.org/pypi/{normalized_name}/json"
     for attempt in range(1, attempts + 1):
         try:
             with urlopen(url, timeout=30) as f:
                 info = json.load(f)
-            break
         except HTTPError as e:
             if e.code == 404:
-                return normalized_name, {}
-            if e.code < 500 or attempt == attempts:
-                print(f"  ⚠️ HTTP {e.code} fetching {normalized_name}", file=sys.stderr)
-                return normalized_name, None
+                return normalized_name, {}, True
+            error = f"HTTP {e.code}"
+            if e.code < 500:
+                break
         except (URLError, OSError) as e:
-            # dropped connections and SSL errors are transient
-            if attempt == attempts:
-                raise
-            print(f"  ↻ retrying {normalized_name}: {e}", file=sys.stderr)
-        time.sleep(2**attempt)
-    (PYPI_DIR / f"{normalized_name}.json").write_text(json.dumps(info, indent=2))
-    return normalized_name, info
+            # dropped connections, timeouts and SSL errors are transient
+            error = str(e)
+        else:
+            path = PYPI_DIR / f"{normalized_name}.json"
+            path.write_text(json.dumps(info, indent=2))
+            return normalized_name, info, True
+        if attempt < attempts:
+            print(f"  ↻ retrying {normalized_name}: {error}", file=sys.stderr)
+            time.sleep(2**attempt)
+    print(f"  ⚠️ {error} fetching {normalized_name}", file=sys.stderr)
+    return normalized_name, _previous_package_info(normalized_name), False
 
 
 def _prune_yanked_versions(info, versions):
@@ -139,12 +159,17 @@ def main():
             "denied": "⛔",
             "error": "⚠️",
         }
-        for normalized_name, info in pool.map(
+        stale = []
+        for normalized_name, info, fresh in pool.map(
             _fetch_package_info, all_packages_with_classifier
         ):
+            if not fresh:
+                stale.append(normalized_name)
             if info is None:
                 print(f"{icon['error']} {normalized_name} (could not fetch info)")
                 continue
+            if not fresh:
+                print(f"{icon['error']} {normalized_name} (using the last run's info)")
 
             status = "active"
             versions = _prune_yanked_versions(
@@ -172,6 +197,14 @@ def main():
                 }
 
             print(f"{icon[status]} {normalized_name}")
+
+    if len(stale) > MAX_STALE_FRACTION * len(all_packages_with_classifier):
+        raise RuntimeError(
+            f"Could not fetch {len(stale)} of {len(all_packages_with_classifier)} "
+            "packages from PyPI; not writing classifiers.json"
+        )
+    if stale:
+        print(f"⚠️ could not fetch from PyPI: {', '.join(sorted(stale))}")
 
     # sort by normalized name
     output = {
