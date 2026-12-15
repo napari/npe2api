@@ -11,7 +11,7 @@
       "Programming Language :: Python :: 3 :: Only",
       "Topic :: Scientific/Engineering :: Image Processing"
     ],
-    "description": "# napari-scopeone\n\nAcquire with ScopeOne from napari. The dock shows the live image of a camera as a napari layer,\ntakes snaps as layers of their own, sets the exposure and the presets, and records time and Z series\nthat open as one layer with the axes and the scale of the recording, ready for napari's 3D view and\nfor segmentation and tracking plugins.\n\n```\npip install -e ScopeOneCore/python/scopeone -e ScopeOneCore/python/napari-scopeone\nScopeOne --headless --config config/ScopeOne_MM_demo.cfg\nnapari -w napari-scopeone\n```\n\nThe dock connects to the ScopeOne that is running on the same computer, with or without its window.\nIn the napari console, `scope` is the `scopeone.ScopeOne` connection of the dock.\n\n`examples/brownian_tracking.py` records diffusing particles and tracks them with trackpy, and\n`examples/beads_3d.py` records a Z series with `config/ScopeOne_microscope_demo.cfg` and shows it in\n3D. With a file name as argument, each saves a screenshot of the window instead of staying open.\n",
+    "description": "# napari-scopeone\n\n<p align=\"left\">\n  <img src=\"https://img.shields.io/badge/python-3.11+-blue?style=flat-square\" alt=\"Python 3.11+\">\n  <img src=\"https://img.shields.io/badge/napari-0.6+-purple?style=flat-square\" alt=\"napari 0.6+\">\n  <img src=\"https://img.shields.io/badge/license-BSD--3--Clause-green?style=flat-square\" alt=\"BSD-3-Clause License\">\n</p>\n\n**Acquire microscopy data with [ScopeOne](https://github.com/Experimental-Microscopy-Lab/ScopeOne) directly inside [napari](https://napari.org/).**\n\n`napari-scopeone` connects to a running ScopeOne instance (with its desktop UI or in `--headless` mode) and streams live camera views, snaps, and multi-dimensional recordings straight into properly scaled napari layers\u2014ready for 3D rendering, segmentation, and tracking plugins.\n\n---\n\n## Features\n\n- **Live view** \u2014 Stream a camera feed into a napari image layer with automatic physical pixel scaling (`\u00b5m`).\n- **Snap** \u2014 Capture the current frame into its own standalone napari layer for inspection or analysis.\n- **Hardware controls** \u2014 Switch cameras, adjust exposure (`ms`), and apply Micro-Manager / ScopeOne configuration presets directly from the dock.\n- **Time & Z-stack recording** \u2014 Acquire time series and relative Z-stacks as OME-TIFFs that automatically open as a single axis-labeled (`t`, `z`, `y`, `x`), physically scaled napari layer.\n- **Built-in console integration** \u2014 The active [`scopeone.ScopeOne`](https://github.com/Experimental-Microscopy-Lab/ScopeOne/blob/main/ScopeOneCore/python/scopeone/README.md) client is automatically available as `scope` in napari's Python console.\n- **Headless or desktop backend** \u2014 Works with either the full ScopeOne desktop app or `ScopeOne --headless`.\n\n---\n\n## Installation\n\nRequires **Python 3.11+**, **napari 0.6+**, and the [ScopeOne desktop app](https://github.com/Experimental-Microscopy-Lab/ScopeOne/releases) running on the same computer. Use the **same release version** of ScopeOne and the plugin.\n\n```bash\npython -m pip install \"napari[all]\" napari-scopeone\n```\n\n### From source (editable)\n\nFrom the ScopeOne repository root:\n\n```bash\npython -m pip install -e ScopeOneCore/python/scopeone -e ScopeOneCore/python/napari-scopeone\n```\n\n---\n\n## Quick Start\n\n1. **Start ScopeOne** (desktop app or headless) and load a demo or real microscope configuration:\n\n   ```bash\n   ScopeOne --headless --config config/ScopeOne_MM_demo.cfg\n   ```\n\n2. **Launch napari** with the ScopeOne dock widget open:\n\n   ```bash\n   napari -w napari-scopeone\n   ```\n\n   *(You can also open it anytime from an existing napari window via **Plugins \u2192 ScopeOne**.)*\n\n3. Click **Live** to stream, **Snap** to capture a single layer, or configure a time series / Z-stack under **Record** and click **Record**.\n\n---\n\n## Dock Controls\n\n| Section | Controls | What it does |\n| --- | --- | --- |\n| **Camera** | `Camera`, `Exposure (ms)`, **Live**, **Snap** | Select camera, set exposure, toggle live streaming (`ScopeOne <camera>` layer), or grab a standalone `Snap N` layer. |\n| **Presets** | One dropdown per config group | View and switch Micro-Manager / ScopeOne configuration presets; refreshes automatically when configs are loaded or unloaded. |\n| **Record (Z relative to the focus)** | `Time points`, `Interval (ms)`, `Z from / Z to / Z step (\u00b5m)`, `Folder`, `Name`, **Record** | Runs an OME-TIFF experiment relative to the current Z focus and automatically opens the completed stack in napari with `T/Z/Y/X` scale and units. |\n\n---\n\n## Scripting in the napari Console\n\nWhen the ScopeOne dock is open, `scope` is pre-bound in napari's embedded Python console to the dock's `scopeone.ScopeOne` connection:\n\n```python\n# Inspect or move hardware directly from the napari console\nscope.read_z_position()\nscope.move_z_relative(5.0)\nscope.set_roi(scope.camera_ids()[0], 100, 100, 256, 256)\n```\n\nSee the [`scopeone` Python API guide](https://github.com/Experimental-Microscopy-Lab/ScopeOne/blob/main/ScopeOneCore/python/scopeone/README.md) for the full client reference.\n\n---\n\n## Examples\n\nRunnable scripts in [`examples/`](https://github.com/Experimental-Microscopy-Lab/ScopeOne/tree/main/ScopeOneCore/python/napari-scopeone/examples) demonstrate end-to-end acquisition and analysis workflows:\n\n| Example | ScopeOne Config | Extra Deps | Description |\n| --- | --- | --- | --- |\n| [`examples/beads_3d.py`](https://github.com/Experimental-Microscopy-Lab/ScopeOne/blob/main/ScopeOneCore/python/napari-scopeone/examples/beads_3d.py) | `config/ScopeOne_microscope_demo.cfg` | \u2014 | Acquires a 3D Z-stack of beads and displays it in napari's 3D MIP view. |\n| [`examples/brownian_tracking.py`](https://github.com/Experimental-Microscopy-Lab/ScopeOne/blob/main/ScopeOneCore/python/napari-scopeone/examples/brownian_tracking.py) | `config/ScopeOne_MM_demo.cfg` | `trackpy` | Records diffusing particles and overlays `trackpy` trajectories on the time series. |\n\nRun an example with ScopeOne running:\n\n```bash\npython ScopeOneCore/python/napari-scopeone/examples/beads_3d.py\n```\n\nPass an output image path as an argument to save a screenshot of the window instead of keeping napari open:\n\n```bash\npython ScopeOneCore/python/napari-scopeone/examples/beads_3d.py beads_3d.png\n```\n\n---\n\n## License\n\nBSD-3-Clause \u2014 see [`LICENSE`](https://github.com/Experimental-Microscopy-Lab/ScopeOne/blob/main/LICENSE) for details.\n",
     "description_content_type": "text/markdown",
     "docs_url": null,
     "download_url": null,
@@ -37,23 +37,23 @@
     "platform": null,
     "project_url": "https://pypi.org/project/napari-scopeone/",
     "project_urls": {
-      "Documentation": "https://github.com/Experimental-Microscopy-Lab/ScopeOne/blob/5b5c1fc13d7269cc611a9a560736cdea88333619/ScopeOneCore/python/napari-scopeone/README.md",
+      "Documentation": "https://github.com/Experimental-Microscopy-Lab/ScopeOne/blob/3c326991ffe4aba80cf2adb2b7560c6331070576/ScopeOneCore/python/napari-scopeone/README.md",
       "Homepage": "https://github.com/Experimental-Microscopy-Lab/ScopeOne",
       "Issue Tracker": "https://github.com/Experimental-Microscopy-Lab/ScopeOne/issues"
     },
     "provides_extra": null,
-    "release_url": "https://pypi.org/project/napari-scopeone/0.1.0/",
+    "release_url": "https://pypi.org/project/napari-scopeone/1.5.261214/",
     "requires_dist": [
       "napari>=0.6",
-      "scopeone"
+      "scopeone==1.5.261214"
     ],
     "requires_python": ">=3.11",
     "summary": "Acquire with ScopeOne from napari",
-    "version": "0.1.0",
+    "version": "1.5.261214",
     "yanked": false,
     "yanked_reason": null
   },
-  "last_serial": 44726675,
+  "last_serial": 45093902,
   "ownership": {
     "organization": null,
     "roles": [
@@ -64,28 +64,28 @@
     ]
   },
   "releases": {
-    "0.1.0": [
+    "1.5.261214": [
       {
         "comment_text": null,
         "core-metadata": {
-          "sha256": "df77d7eb7ded6815eb6a2a418d0888b9c2cf4212d34fe16e7f1b28a223aff7e1"
+          "sha256": "66c72efbccb930b814881d7bba5c88eb9e36355d25699d51ea625d6f774be0a2"
         },
         "digests": {
-          "blake2b_256": "1838049c01bae0dc84c429cf00492c0b20cec9b02eb16b4168ec262acd5f214c",
-          "md5": "0a502e1ee0b18461db43d68e3351109f",
-          "sha256": "797a6bc71c26fd3b5cde0e7dd2bfa7c6cb3fdcdbcd74f64d615499f28f826678"
+          "blake2b_256": "23e6da8878669960f48067483a10ba79a93ecb6ba5da1156192579c2b336a4ce",
+          "md5": "d369818dd4e6bfb1546b9bf88177be18",
+          "sha256": "33293766d82d5ca5aca390d6070740cdc17ba0ef688be5b12f9b72e8d85aa613"
         },
         "downloads": -1,
-        "filename": "napari_scopeone-0.1.0-py3-none-any.whl",
+        "filename": "napari_scopeone-1.5.261214-py3-none-any.whl",
         "has_sig": false,
-        "md5_digest": "0a502e1ee0b18461db43d68e3351109f",
+        "md5_digest": "d369818dd4e6bfb1546b9bf88177be18",
         "packagetype": "bdist_wheel",
         "python_version": "py3",
         "requires_python": ">=3.11",
-        "size": 7474,
-        "upload_time": "2026-12-07T14:27:51",
-        "upload_time_iso_8601": "2026-12-07T14:27:51.343945Z",
-        "url": "https://files.pythonhosted.org/packages/18/38/049c01bae0dc84c429cf00492c0b20cec9b02eb16b4168ec262acd5f214c/napari_scopeone-0.1.0-py3-none-any.whl",
+        "size": 9155,
+        "upload_time": "2026-12-14T15:50:43",
+        "upload_time_iso_8601": "2026-12-14T15:50:43.550570Z",
+        "url": "https://files.pythonhosted.org/packages/23/e6/da8878669960f48067483a10ba79a93ecb6ba5da1156192579c2b336a4ce/napari_scopeone-1.5.261214-py3-none-any.whl",
         "yanked": false,
         "yanked_reason": null
       },
@@ -93,21 +93,21 @@
         "comment_text": null,
         "core-metadata": false,
         "digests": {
-          "blake2b_256": "dac268e75a915e6942a49896cc4ff23a8d4a89b7b2cb0947c28a64a5168e858b",
-          "md5": "e26c726ba26b29123ce0ed929d246258",
-          "sha256": "afe6d6e437c3be4ca168de9f5ab2798263187e1920837b7d69c8c9ac7f818abb"
+          "blake2b_256": "718f86316ea099a051c9f1958cf0f5658835540bc14bb1c445e58524c7c46576",
+          "md5": "7c96e6e2214b459c1fd1f7455586e203",
+          "sha256": "dfbdb30dfe700ceee69f50e77203fb54f8d082588dd6cdffd38235cf7faf50b5"
         },
         "downloads": -1,
-        "filename": "napari_scopeone-0.1.0.tar.gz",
+        "filename": "napari_scopeone-1.5.261214.tar.gz",
         "has_sig": false,
-        "md5_digest": "e26c726ba26b29123ce0ed929d246258",
+        "md5_digest": "7c96e6e2214b459c1fd1f7455586e203",
         "packagetype": "sdist",
         "python_version": "source",
         "requires_python": ">=3.11",
-        "size": 7119,
-        "upload_time": "2026-12-07T14:27:52",
-        "upload_time_iso_8601": "2026-12-07T14:27:52.263807Z",
-        "url": "https://files.pythonhosted.org/packages/da/c2/68e75a915e6942a49896cc4ff23a8d4a89b7b2cb0947c28a64a5168e858b/napari_scopeone-0.1.0.tar.gz",
+        "size": 10233,
+        "upload_time": "2026-12-14T15:50:44",
+        "upload_time_iso_8601": "2026-12-14T15:50:44.744326Z",
+        "url": "https://files.pythonhosted.org/packages/71/8f/86316ea099a051c9f1958cf0f5658835540bc14bb1c445e58524c7c46576/napari_scopeone-1.5.261214.tar.gz",
         "yanked": false,
         "yanked_reason": null
       }
@@ -117,24 +117,24 @@
     {
       "comment_text": null,
       "core-metadata": {
-        "sha256": "df77d7eb7ded6815eb6a2a418d0888b9c2cf4212d34fe16e7f1b28a223aff7e1"
+        "sha256": "66c72efbccb930b814881d7bba5c88eb9e36355d25699d51ea625d6f774be0a2"
       },
       "digests": {
-        "blake2b_256": "1838049c01bae0dc84c429cf00492c0b20cec9b02eb16b4168ec262acd5f214c",
-        "md5": "0a502e1ee0b18461db43d68e3351109f",
-        "sha256": "797a6bc71c26fd3b5cde0e7dd2bfa7c6cb3fdcdbcd74f64d615499f28f826678"
+        "blake2b_256": "23e6da8878669960f48067483a10ba79a93ecb6ba5da1156192579c2b336a4ce",
+        "md5": "d369818dd4e6bfb1546b9bf88177be18",
+        "sha256": "33293766d82d5ca5aca390d6070740cdc17ba0ef688be5b12f9b72e8d85aa613"
       },
       "downloads": -1,
-      "filename": "napari_scopeone-0.1.0-py3-none-any.whl",
+      "filename": "napari_scopeone-1.5.261214-py3-none-any.whl",
       "has_sig": false,
-      "md5_digest": "0a502e1ee0b18461db43d68e3351109f",
+      "md5_digest": "d369818dd4e6bfb1546b9bf88177be18",
       "packagetype": "bdist_wheel",
       "python_version": "py3",
       "requires_python": ">=3.11",
-      "size": 7474,
-      "upload_time": "2026-12-07T14:27:51",
-      "upload_time_iso_8601": "2026-12-07T14:27:51.343945Z",
-      "url": "https://files.pythonhosted.org/packages/18/38/049c01bae0dc84c429cf00492c0b20cec9b02eb16b4168ec262acd5f214c/napari_scopeone-0.1.0-py3-none-any.whl",
+      "size": 9155,
+      "upload_time": "2026-12-14T15:50:43",
+      "upload_time_iso_8601": "2026-12-14T15:50:43.550570Z",
+      "url": "https://files.pythonhosted.org/packages/23/e6/da8878669960f48067483a10ba79a93ecb6ba5da1156192579c2b336a4ce/napari_scopeone-1.5.261214-py3-none-any.whl",
       "yanked": false,
       "yanked_reason": null
     },
@@ -142,21 +142,21 @@
       "comment_text": null,
       "core-metadata": false,
       "digests": {
-        "blake2b_256": "dac268e75a915e6942a49896cc4ff23a8d4a89b7b2cb0947c28a64a5168e858b",
-        "md5": "e26c726ba26b29123ce0ed929d246258",
-        "sha256": "afe6d6e437c3be4ca168de9f5ab2798263187e1920837b7d69c8c9ac7f818abb"
+        "blake2b_256": "718f86316ea099a051c9f1958cf0f5658835540bc14bb1c445e58524c7c46576",
+        "md5": "7c96e6e2214b459c1fd1f7455586e203",
+        "sha256": "dfbdb30dfe700ceee69f50e77203fb54f8d082588dd6cdffd38235cf7faf50b5"
       },
       "downloads": -1,
-      "filename": "napari_scopeone-0.1.0.tar.gz",
+      "filename": "napari_scopeone-1.5.261214.tar.gz",
       "has_sig": false,
-      "md5_digest": "e26c726ba26b29123ce0ed929d246258",
+      "md5_digest": "7c96e6e2214b459c1fd1f7455586e203",
       "packagetype": "sdist",
       "python_version": "source",
       "requires_python": ">=3.11",
-      "size": 7119,
-      "upload_time": "2026-12-07T14:27:52",
-      "upload_time_iso_8601": "2026-12-07T14:27:52.263807Z",
-      "url": "https://files.pythonhosted.org/packages/da/c2/68e75a915e6942a49896cc4ff23a8d4a89b7b2cb0947c28a64a5168e858b/napari_scopeone-0.1.0.tar.gz",
+      "size": 10233,
+      "upload_time": "2026-12-14T15:50:44",
+      "upload_time_iso_8601": "2026-12-14T15:50:44.744326Z",
+      "url": "https://files.pythonhosted.org/packages/71/8f/86316ea099a051c9f1958cf0f5658835540bc14bb1c445e58524c7c46576/napari_scopeone-1.5.261214.tar.gz",
       "yanked": false,
       "yanked_reason": null
     }
