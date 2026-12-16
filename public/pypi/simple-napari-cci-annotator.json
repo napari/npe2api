@@ -16,7 +16,7 @@
       "Programming Language :: Python :: 3.12",
       "Topic :: Scientific/Engineering :: Image Processing"
     ],
-    "description": "# Simple napari CCI annotator\n\n## Installation\n\nIn a specific environment, install napari (tested with version 0.7 and 0.8)\n\n```shell\nconda create -n napari -c conda-forge napari pyqt --yes\nconda activate napari\nnapari\n```\n\nIn napari, open **Plugins \u2192 Simple CCI Annotator Plugin**. Or search for the CCI plugin.\n\nNapari provide standalone installers for Windows, macOS, and Linux. You can install the plugin from the napari store.\n\nAnother way to install is with pip:\n\n```bash\npip install simple-napari-cci-annotator\n```\n\nThe code is on [Githb](https://github.com/CCI-GU-Sweden/simple-napari-cci-annotator).\n\nFrom the repository root, install the plugin and napari into a Python 3.10\u20133.12 environment:\n\n```bash\npython -m pip install -e \".[all]\"\nnapari\n```\n\n### GPU (NVIDIA CUDA) \u2014 recommended if you have an NVIDIA GPU\n\nCheck your maximum supported CUDA version first:\n\n```shell\nnvidia-smi\n```\n\nThen pick a compatible wheel index (`cu124` = CUDA 12.4, `cu126` = 12.6, etc.). Check the [PyTorch installation selector](https://pytorch.org/get-started/locally/) for the appropriate build.\n\nThen run:\n\n```shell\nconda create -n napari-gpu -c conda-forge napari pyqt --yes\nconda activate napari-gpu\npip install torch torchvision --index-url https://download.pytorch.org/whl/cu124\npip install ultralytics\npip install simple-napari-cci-annotator\n```\n\nQuick smoke test:\n\n```shell\npython -c \"import numpy, scipy, torch, cv2; from ultralytics import YOLO; print(numpy.__version__, scipy.__version__, torch.__version__, cv2.__version__)\"\n```\n\n## What it does\n\nThe plugin helps you run YOLO detection or instance segmentation on microscopy images, correct predictions, and save training annotations. It also supports tiled inference on large images, batch prediction of image folders, and retraining from saved annotations.\n\n## Quick start\n\n1. Choose **Bounding-box detection** or **Instance segmentation**, then create a project in an empty folder. Use **Open Project** to return to an existing one.\n2. Open an image in napari. Set the channel mapping, optional filter, and normalization, then use **Preview RGB Conversion** to check the pixels used for prediction and training.\n3. Select a compatible YOLO model and click **Predict Current RGB Plane**. Edit the resulting boxes or instance mask as needed.\n4. To save training data, select a 512\u00d7512 or 1024\u00d71024 training crop, correct it, and click **Add Crop + Corrections**. The first saved annotation locks the project's image conversion and training patch size.\n5. Use **Save Current Output** to export a full-size prediction without adding it to the training annotations. For a whole folder, use **Batch image prediction** after the project settings are locked.\n\nInference tiles default to the selected training crop size. You can set another tile size in the prediction controls.\n\n## Output\n\nTraining annotations are stored in the project folder. Detection annotations use YOLO `.txt` labels; segmentation annotations use instance-mask TIFF files and JSON metadata.\n\nBatch prediction accepts `.tif`, `.tiff`, `.ome.tif`, `.ome.tiff`, `.png`, and `.bmp` files directly inside the selected input folder. It processes every nonspatial TIFF plane and each PNG or BMP image. Grayscale, RGB, and RGBA PNG/BMP files are supported when their channel layout matches the project's locked settings. Results go to `<input folder>/Prediction/` by default, or to an output folder you choose. Each run includes `analysis_metadata.json` with the settings and file records needed to trace its results.\n\n## More guidance\n\n- [GUI tutorial](TUTORIAL.md): annotation, batch prediction, and retraining steps.\n- [Python API examples](API_EXAMPLES.md): project creation, training, and headless inference without napari or Qt.\n- [Remaining work](docs/REMAINING_WORK.md): validation and the older plugin's retirement checklist.\n\nThis project is released under the [MIT license](LICENSE).\n",
+    "description": "# Simple napari CCI annotator\n\n## Installation\n\nIn a specific environment, install napari (tested with version 0.7 and 0.8)\n\n```shell\nconda create -n napari -c conda-forge napari pyqt --yes\nconda activate napari\nnapari\n```\n\nIn napari, open **Plugins \u2192 Simple CCI Annotator Plugin**. Or search for the CCI plugin.\n\nNapari provide standalone installers for Windows, macOS, and Linux. You can install the plugin from the napari store.\n\nAnother way to install is with pip:\n\n```bash\npip install simple-napari-cci-annotator\n```\n\nThe code is on [Githb](https://github.com/CCI-GU-Sweden/simple-napari-cci-annotator).\n\nFrom the repository root, install the plugin and napari into a Python 3.10\u20133.12 environment:\n\nUse Python 3.11 or later for 3D volume prediction and assembly, which require Zarr 3.\n\n```bash \npython -m pip install -e \".[all]\"\nnapari\n```\n\n### GPU (NVIDIA CUDA) \u2014 recommended if you have an NVIDIA GPU\n\nCheck your maximum supported CUDA version first:\n\n```shell\nnvidia-smi\n```\n\nThen pick a compatible wheel index (`cu124` = CUDA 12.4, `cu126` = 12.6, etc.). Check the [PyTorch installation selector](https://pytorch.org/get-started/locally/) for the appropriate build.\n\nThen run:\n\n```shell\nconda create -n napari-gpu -c conda-forge napari pyqt --yes\nconda activate napari-gpu\npip install torch torchvision --index-url https://download.pytorch.org/whl/cu124\npip install ultralytics\npip install simple-napari-cci-annotator\n```\n\nQuick smoke test:\n\n```shell\npython -c \"import numpy, scipy, torch, cv2; from ultralytics import YOLO; print(numpy.__version__, scipy.__version__, torch.__version__, cv2.__version__)\"\n```\n\n## What it does\n\nThe plugin helps you run YOLO detection or instance segmentation on microscopy images, correct predictions, and save training annotations. It also supports tiled inference on large images, batch prediction of image folders, and retraining from saved annotations.\n\n## Quick start\n\n1. Choose **Bounding-box detection** or **Instance segmentation**, then create a project in an empty folder. Use **Open Project** to return to an existing one.\n2. Open an image in napari. Set the channel mapping, optional filter, and normalization, then use **Preview RGB Conversion** to check the pixels used for prediction and training.\n3. Select a compatible YOLO model and click **Predict Current RGB Plane**. Edit the resulting boxes or instance mask as needed.\n4. Choose a 512\u00d7512 or 1024\u00d71024 training patch and select a crop. Confirm the conversion and patch settings when prompted; this locks them for the project. Correct the crop and click **Add Crop + Corrections**. For a stack, selecting a crop loads the current plane's annotation automatically.\n5. Use **Save Current Output** to export a full-size prediction without adding it to the training annotations. For a whole folder, use **Batch image prediction** after the project settings are locked.\n\nInference tiles default to the selected training crop size. You can set another tile size in the prediction controls.\n\nFor a segmentation volume, expand **3D inference and assembly**, select its Z/Y/X/channel axes and Z range, then use **Predict Z Slices**. Inspect the saved per-slice masks over lazy views of the raw channels. The section supports conversion previews, cancellation, verified resume, and reopening saved runs without repeating inference. These slice instances are not yet assembled into 3D objects; see the [volume tutorial](TUTORIAL.md#predict-a-volume).\n\n## Output\n\nTraining annotations are stored in the project folder. Detection annotations use YOLO `.txt` labels; segmentation annotations use instance-mask TIFF files and JSON metadata.\n\nBatch prediction accepts `.tif`, `.tiff`, `.ome.tif`, `.ome.tiff`, `.png`, and `.bmp` files directly inside the selected input folder. It processes every nonspatial TIFF plane and each PNG or BMP image. Grayscale, RGB, and RGBA PNG/BMP files are supported when their channel layout matches the project's locked settings. Results go to `<input folder>/Prediction/` by default, or to an output folder you choose. Each run includes `analysis_metadata.json` with the settings and file records needed to trace its results.\n\n## More guidance\n\n- [GUI tutorial](TUTORIAL.md): annotation, batch prediction, and retraining steps.\n- [Python API examples](API_EXAMPLES.md): project creation, training, and headless inference without napari or Qt.\n- [Remaining work](docs/REMAINING_WORK.md): validation and the older plugin's retirement checklist.\n\nThis project is released under the [MIT license](LICENSE).\n",
     "description_content_type": "text/markdown",
     "docs_url": null,
     "download_url": null,
@@ -46,7 +46,7 @@
       "all",
       "testing"
     ],
-    "release_url": "https://pypi.org/project/simple-napari-cci-annotator/0.10.6/",
+    "release_url": "https://pypi.org/project/simple-napari-cci-annotator/0.10.7/",
     "requires_dist": [
       "dask[array]",
       "numpy",
@@ -56,6 +56,7 @@
       "scikit-image",
       "scipy",
       "tifffile",
+      "zarr<4,>=3.0; python_version >= \"3.11\"",
       "napari[all]; extra == \"all\"",
       "qtpy; extra == \"all\"",
       "tox; extra == \"testing\"",
@@ -67,11 +68,11 @@
     ],
     "requires_python": ">=3.10",
     "summary": "Plugin to easly test a yolo model and retrain it",
-    "version": "0.10.6",
+    "version": "0.10.7",
     "yanked": false,
     "yanked_reason": null
   },
-  "last_serial": 43727475,
+  "last_serial": 45155078,
   "ownership": {
     "organization": null,
     "roles": [
@@ -469,30 +470,78 @@
         "yanked": false,
         "yanked_reason": null
       }
+    ],
+    "0.10.7": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "ab04527b9b5d16d01bff4694b521542001ca542454c404880f9eda15acf60e09"
+        },
+        "digests": {
+          "blake2b_256": "e1739e504ed8c0f2cbed053c3bcb36bc49247b6bca114daae8e0c4dfa086422d",
+          "md5": "423fb74bb0f1436265915a754dad297f",
+          "sha256": "46b008a8769df6156600937e984c5c20a61c60ff9aa3b5168e2a4d84e5748ced"
+        },
+        "downloads": -1,
+        "filename": "simple_napari_cci_annotator-0.10.7-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "423fb74bb0f1436265915a754dad297f",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.10",
+        "size": 11126593,
+        "upload_time": "2026-12-15T14:09:24",
+        "upload_time_iso_8601": "2026-12-15T14:09:24.740834Z",
+        "url": "https://files.pythonhosted.org/packages/e1/73/9e504ed8c0f2cbed053c3bcb36bc49247b6bca114daae8e0c4dfa086422d/simple_napari_cci_annotator-0.10.7-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "d7f9c725cc66e99e8cd4f9e3c6e4c3581755c769cf5cb9bc8000357c13896c33",
+          "md5": "7f66ebfe0bd9a048582d7d4d22243b1f",
+          "sha256": "cd987198518f6f6f2db1677c6ab0bb40173396c39221ba7832caeb6cf109d707"
+        },
+        "downloads": -1,
+        "filename": "simple_napari_cci_annotator-0.10.7.tar.gz",
+        "has_sig": false,
+        "md5_digest": "7f66ebfe0bd9a048582d7d4d22243b1f",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.10",
+        "size": 16147209,
+        "upload_time": "2026-12-15T14:09:27",
+        "upload_time_iso_8601": "2026-12-15T14:09:27.814916Z",
+        "url": "https://files.pythonhosted.org/packages/d7/f9/c725cc66e99e8cd4f9e3c6e4c3581755c769cf5cb9bc8000357c13896c33/simple_napari_cci_annotator-0.10.7.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
     ]
   },
   "urls": [
     {
       "comment_text": null,
       "core-metadata": {
-        "sha256": "65e5478d3e0572d59b266385cebd2cfa5f426f6cfd47c38f2d93429aa228d4cd"
+        "sha256": "ab04527b9b5d16d01bff4694b521542001ca542454c404880f9eda15acf60e09"
       },
       "digests": {
-        "blake2b_256": "55981e9812bf9eba696f494f93a496e79f1842876991692d4a414cf982c0ae5d",
-        "md5": "a940522b55119c0bbf0762978eed6d8f",
-        "sha256": "b7373fa15fc396a6578a25cd6a82ab9e01d8d1f865bd671fc99663f5cb8766f7"
+        "blake2b_256": "e1739e504ed8c0f2cbed053c3bcb36bc49247b6bca114daae8e0c4dfa086422d",
+        "md5": "423fb74bb0f1436265915a754dad297f",
+        "sha256": "46b008a8769df6156600937e984c5c20a61c60ff9aa3b5168e2a4d84e5748ced"
       },
       "downloads": -1,
-      "filename": "simple_napari_cci_annotator-0.10.6-py3-none-any.whl",
+      "filename": "simple_napari_cci_annotator-0.10.7-py3-none-any.whl",
       "has_sig": false,
-      "md5_digest": "a940522b55119c0bbf0762978eed6d8f",
+      "md5_digest": "423fb74bb0f1436265915a754dad297f",
       "packagetype": "bdist_wheel",
       "python_version": "py3",
       "requires_python": ">=3.10",
-      "size": 11072123,
-      "upload_time": "2026-11-16T12:44:59",
-      "upload_time_iso_8601": "2026-11-16T12:44:59.598140Z",
-      "url": "https://files.pythonhosted.org/packages/55/98/1e9812bf9eba696f494f93a496e79f1842876991692d4a414cf982c0ae5d/simple_napari_cci_annotator-0.10.6-py3-none-any.whl",
+      "size": 11126593,
+      "upload_time": "2026-12-15T14:09:24",
+      "upload_time_iso_8601": "2026-12-15T14:09:24.740834Z",
+      "url": "https://files.pythonhosted.org/packages/e1/73/9e504ed8c0f2cbed053c3bcb36bc49247b6bca114daae8e0c4dfa086422d/simple_napari_cci_annotator-0.10.7-py3-none-any.whl",
       "yanked": false,
       "yanked_reason": null
     },
@@ -500,21 +549,21 @@
       "comment_text": null,
       "core-metadata": false,
       "digests": {
-        "blake2b_256": "5ad537e060f787cd142505fb6b24d3016a52a8691826556234544ad3b42ae2d2",
-        "md5": "ce945c35ca1058678c93489a91bc970f",
-        "sha256": "a29cd95f126b0b14b13e71c0720f9d701f755de89d8a3d3b97921e8bec5d7aa9"
+        "blake2b_256": "d7f9c725cc66e99e8cd4f9e3c6e4c3581755c769cf5cb9bc8000357c13896c33",
+        "md5": "7f66ebfe0bd9a048582d7d4d22243b1f",
+        "sha256": "cd987198518f6f6f2db1677c6ab0bb40173396c39221ba7832caeb6cf109d707"
       },
       "downloads": -1,
-      "filename": "simple_napari_cci_annotator-0.10.6.tar.gz",
+      "filename": "simple_napari_cci_annotator-0.10.7.tar.gz",
       "has_sig": false,
-      "md5_digest": "ce945c35ca1058678c93489a91bc970f",
+      "md5_digest": "7f66ebfe0bd9a048582d7d4d22243b1f",
       "packagetype": "sdist",
       "python_version": "source",
       "requires_python": ">=3.10",
-      "size": 16061306,
-      "upload_time": "2026-11-16T12:45:02",
-      "upload_time_iso_8601": "2026-11-16T12:45:02.607663Z",
-      "url": "https://files.pythonhosted.org/packages/5a/d5/37e060f787cd142505fb6b24d3016a52a8691826556234544ad3b42ae2d2/simple_napari_cci_annotator-0.10.6.tar.gz",
+      "size": 16147209,
+      "upload_time": "2026-12-15T14:09:27",
+      "upload_time_iso_8601": "2026-12-15T14:09:27.814916Z",
+      "url": "https://files.pythonhosted.org/packages/d7/f9/c725cc66e99e8cd4f9e3c6e4c3581755c769cf5cb9bc8000357c13896c33/simple_napari_cci_annotator-0.10.7.tar.gz",
       "yanked": false,
       "yanked_reason": null
     }

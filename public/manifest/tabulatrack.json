@@ -1,0 +1,103 @@
+{
+  "name": "tabulatrack",
+  "display_name": "TabulaTrack",
+  "visibility": "public",
+  "icon": null,
+  "categories": [],
+  "schema_version": "0.3.0",
+  "on_activate": null,
+  "on_deactivate": null,
+  "contributions": {
+    "commands": [
+      {
+        "id": "tabulatrack.widget",
+        "title": "TabulaTrack",
+        "python_name": "tabulatrack.napari.widget:TabulaTrackLauncher",
+        "short_title": null,
+        "category": null,
+        "icon": null,
+        "enablement": null
+      }
+    ],
+    "readers": null,
+    "writers": null,
+    "widgets": [
+      {
+        "command": "tabulatrack.widget",
+        "display_name": "TabulaTrack",
+        "autogenerate": false,
+        "default_dock_area": "right",
+        "tabify": false
+      }
+    ],
+    "sample_data": null,
+    "themes": null,
+    "menus": {},
+    "submenus": null,
+    "keybindings": null,
+    "configurations": {}
+  },
+  "package_metadata": {
+    "metadata_version": "2.5",
+    "name": "tabulatrack",
+    "version": "0.1.0",
+    "dynamic": null,
+    "platform": null,
+    "supported_platform": null,
+    "summary": "Cell Tracking with Tabular Foundation Models",
+    "description": "<p align=\"center\">\n  <img src=\"https://raw.githubusercontent.com/royerlab/tabulatrack/main/docs/figures/logo.png\" alt=\"TabulaTrack logo\" width=\"480\">\n</p>\n\n# TabulaTrack\n\n[![tests](https://github.com/royerlab/tabulatrack/actions/workflows/ci.yml/badge.svg)](https://github.com/royerlab/tabulatrack/actions/workflows/ci.yml)\n[![codecov](https://codecov.io/gh/royerlab/tabulatrack/branch/main/graph/badge.svg)](https://codecov.io/gh/royerlab/tabulatrack)\n[![PyPI](https://img.shields.io/pypi/v/tabulatrack.svg)](https://pypi.org/project/tabulatrack)\n[![Python](https://img.shields.io/pypi/pyversions/tabulatrack.svg)](https://pypi.org/project/tabulatrack)\n[![License: BSD 3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)\n\nFew-shot cell tracking with a tabular foundation model. Every candidate link between two\ndetections becomes a table row; TabPFN-3.5 scores the links of a new movie from a few\nhundred labelled links (the *context*), with no training; an integer linear program then\npicks a valid lineage.\n\n> Paper: *TabulaTrack: Putting Few-Shot Cell Tracking on the Table*,\n> T. A. P. M. Huijben, J. Bragantini, L. A. Royer. arXiv: `TODO (link after arXiv)`.\n\n![TabulaTrack overview](https://raw.githubusercontent.com/royerlab/tabulatrack/main/docs/figures/overview.png)\n\n**a**, From microscopy images and their segmentation, TabulaTrack builds a graph of\ncandidate links, predicts a probability per link and solves for the tracks. **b**, Each\nlink is a table row; a tabular foundation model predicts the rows of the movie (query)\nfrom labelled rows (context), the probabilities are normalized per target cell, a second\nclassifier flags divisions, and an integer linear program (ILP) picks the tracks.\n\n## Install\n\nPython 3.11 or 3.12, in a fresh environment (TabulaTrack pins its main dependencies).\n\n**conda**\n\n```bash\nconda create -n tabulatrack python=3.12\nconda activate tabulatrack\npip install tabulatrack\n```\n\n**uv**\n\n```bash\nuv venv --python 3.12\nsource .venv/bin/activate\nuv pip install tabulatrack\n```\n\nIn an existing uv project: `uv add tabulatrack`.\n\nThe napari widget needs the `napari` extra: `pip install \"tabulatrack[napari]\"`.\n\n**Development**\n\n```bash\ngit clone https://github.com/royerlab/tabulatrack\ncd tabulatrack\nuv sync --extra test-napari --extra dev\nuv run pre-commit install\nuv run pytest\n```\n\nThe latest development version without cloning:\n`pip install git+https://github.com/royerlab/tabulatrack`.\n\n### TabPFN weights\n\nTabPFN-3.5 weights are distributed by Prior Labs under their own licence, which you accept\nonce. Your data stays on your machine: only the API key is sent.\n\n1. Register or log in at <https://ux.priorlabs.ai>.\n2. Accept the TabPFN-3.5 licence on the Licenses tab.\n3. Copy your API key from <https://ux.priorlabs.ai/account>.\n4. Save the key in the file tabpfn reads. This works everywhere: scripts, notebooks, napari.\n\n   ```bash\n   mkdir -p ~/.cache/tabpfn\n   echo \"<your-api-key>\" > ~/.cache/tabpfn/auth_token\n   ```\n\nThe first `track` then downloads the weights (about 0.9 GB), once: this can take a few\nminutes. The key is personal: keep it out of notebooks and scripts you share.\n\nFrom a terminal on a computer with a browser, steps 3 and 4 are optional: tabpfn opens the\nbrowser on first use and saves the key itself (not from a notebook, on a cluster or over\nSSH).\n\n### ILP solver\n\nThe lineage is solved with [hoct](https://github.com/royerlab/hoct). Gurobi is used when\navailable and licensed; otherwise hoct falls back to SCIP (installed with it) and warns.\nThe paper's results use Gurobi. Academics get a free named-user licence:\n\n1. Register at <https://www.gurobi.com/academia/academic-program-and-licenses/>.\n2. Request a \"Named-User Academic\" licence and run the `grbgetkey <key>` command it shows.\n   `gurobipy` (installed with TabulaTrack) does not ship `grbgetkey`; get it from the\n   Gurobi download centre.\n3. The licence file goes to `~/gurobi.lic` by default.\n\nTo pick the solver explicitly: `TrackerConfig(solver_preference=\"scip\")`. On the 16 CTC\ndatasets SCIP gives the same tracks as Gurobi, with an ILP about 17x slower.\n\n## Examples\n\nIn [`examples/`](https://github.com/royerlab/tabulatrack/tree/main/examples), as notebooks ([`examples/notebooks/`](https://github.com/royerlab/tabulatrack/tree/main/examples/notebooks)) and\nas scripts with `# %%` cells ([`examples/raw/`](https://github.com/royerlab/tabulatrack/tree/main/examples/raw)):\n\n| Example | Context |\n|---|---|\n| `01_annotated_movie` | another annotated movie (a CTC sequence) |\n| `02_ctc_bank` | the CTC context bank: no labels needed |\n| `03_denovo_widget` | your own annotations, in napari (`[napari]` extra) |\n| `00_data_formats` | how to build the inputs from each format |\n\nThey download a small CTC dataset on first run (PhC-C2DH-U373; the widget example\nFluo-N2DH-SIM+, which has divisions).\n\n## Inputs\n\nTabulaTrack tracks candidate graphs in [GEFF](https://github.com/live-image-tracking-tools/geff)\nformat: one node per segmented cell, with its features, and candidate links between cells in\nnearby frames. You need one for the movie to track and one with labelled links (the\ncontext). The context can come from a CTC training sequence, from your own tracks, or\nfrom the CTC context bank:\n\n![From your data to tracks](https://raw.githubusercontent.com/royerlab/tabulatrack/main/docs/figures/data_formats.png)\n\nIn code:\n\n```python\nfrom tabulatrack.io import candidate_graph, from_ctc, from_tracks\n\n# Movie to track: build the candidate graph from its segmentation and raw images,\n# and save it as GEFF.\ncandidate_graph(labels=\"labels.tif\", images=\"images.tif\", out=\"movie.geff\")\n\n# Context, option 1: convert a CTC training sequence (images, ERR_SEG segmentation\n# and GT tracks) to a GEFF with labelled links.\nfrom_ctc(seq_dir=\"Fluo-N2DL-HeLa/01\", out=\"ctx.geff\")\n\n# Context, option 2: your own tracks (a GEFF with a mask per cell, e.g. corrected in\n# napari-track-edit), matched to the segmented cells by mask overlap.\nfrom_tracks(labels=\"ctx_labels.tif\", images=\"ctx_images.tif\",\n            tracks=\"my_tracks.geff\", out=\"ctx.geff\")\n```\n\nImages and segmentations can be TIFF stacks, folders with one image per frame, or Zarr\nstores (read with `hoct.load_array`; other formats with `pip install \"hoct[bioio]\"`). The\npath of the raw images is stored in the GEFF and read again while tracking, so do not move\nthem afterwards. Own tracks need a mask per cell (e.g. napari-track-edit output).\n\n**Units.** Positions, distances and sizes are in pixels. Context and movie must therefore\nshare the pixel size (and, in 3D, the voxel anisotropy).\n\n## Tracking\n\n```python\nfrom tabulatrack import TrackerConfig, track\nfrom tabulatrack.bank import load_bank\nfrom tabulatrack.io import save_tracks\n\nsolution = track(candidate=\"movie.geff\", context=\"ctx.geff\")  # another annotated movie\nsolution = track(candidate=\"movie.geff\", context=[\"ctx_1.geff\", \"ctx_2.geff\"])  # pooled\nsolution = track(\n    candidate=\"movie.geff\", context=load_bank(\"ctc\"), config=TrackerConfig.bank()\n)  # no labels\n\nsave_tracks(solution, out=\"tracks.geff\")  # GEFF\nsave_tracks(solution, out=\"01_RES\", ctc=True)  # CTC result folder\n```\n\n**The CTC context bank** holds labelled links from the 32 CTC training sequences of the\npaper (7 true links and 1 division per sequence, with the false links they imply). It\nignores pixel size and anisotropy across datasets: a starting point, which your own\nannotations then take over (pool them: `track(candidate=movie, context=[load_bank(\"ctc\"), my_ctx])`).\n\n## Command line\n\nThe same steps from the shell:\n\n```bash\ntabulatrack graph labels.tif images.tif -o movie.geff             # movie to track\ntabulatrack graph --ctc Fluo-N2DL-HeLa/01 -o ctx.geff             # context: a CTC sequence\ntabulatrack graph ctx_labels.tif ctx_images.tif --tracks my_tracks.geff -o ctx.geff\ntabulatrack track movie.geff --context ctx.geff -o tracks.geff    # or --ctc-out -o 01_RES\ntabulatrack track movie.geff --bank -o tracks.geff                # no labels\n```\n\n`tabulatrack track --help` lists the options (`--config`, `--device`, `--images`).\n\n## Configurations\n\n`TrackerConfig.ctc()` (default) is the configuration used on all 16 CTC datasets,\n`TrackerConfig.bacteria()` the one used on the bacteria benchmark (scorer: Causilo,\n`pip install \"tabulatrack[tabfm]\"`).\nTabPFN runs on the GPU when there is one (CUDA, or MPS on Apple silicon) and on the\nCPU otherwise, which is slow; set it yourself with `TrackerConfig(device=\"cpu\")`.\nIf the raw images have moved since the graph was built, pass them to\n`track(..., images=path_or_array)`.\nThe paper's results were made with tabpfn 9.2; tabpfn 10.3 (installed) gives the same\ntracks on 31 of the 32 CTC pairs and the same mean scores.\n\n## Citation\n\n```bibtex\nTODO (BibTeX after arXiv)\n```\n\nThe CTC context bank is derived from the Cell Tracking Challenge training data. If you use\nit, please also cite the CTC and acknowledge it:\n\n> M. Maška et al., \"The Cell Tracking Challenge: 10 years of objective benchmarking\",\n> *Nature Methods* 20, 1010–1020 (2023).\n\n## Licence\n\nBSD 3-Clause, see `LICENSE`. TabPFN weights: Prior Labs licence.\n",
+    "description_content_type": "text/markdown",
+    "keywords": null,
+    "home_page": null,
+    "download_url": null,
+    "author": "Royer Lab",
+    "author_email": null,
+    "maintainer": null,
+    "maintainer_email": null,
+    "license": "BSD 3-Clause License",
+    "classifier": [
+      "Framework :: napari"
+    ],
+    "requires_dist": [
+      "hoct==0.4.0",
+      "ilpy>=0.7",
+      "pooch>=1.8",
+      "py-ctcmetrics==1.2.2",
+      "scikit-learn<1.10",
+      "tabpfn==10.3.0",
+      "tracksdata==0.1.0rc14",
+      "pre-commit; extra == 'dev'",
+      "napari-track-edit==1.1.0; extra == 'napari'",
+      "napari>=0.9; extra == 'napari'",
+      "pyqt6; extra == 'napari'",
+      "zarr; extra == 'napari'",
+      "catboost==1.2.10; extra == 'tabfm'",
+      "causilo==1.0.3; extra == 'tabfm'",
+      "structured-data-models==0.2.1; extra == 'tabfm'",
+      "tabdpt==1.3.1; extra == 'tabfm'",
+      "tabicl==2.2.0; extra == 'tabfm'",
+      "pytest; extra == 'test'",
+      "pytest-cov; extra == 'test'",
+      "napari-track-edit==1.1.0; extra == 'test-napari'",
+      "napari>=0.9; extra == 'test-napari'",
+      "pyqt6; extra == 'test-napari'",
+      "pytest; extra == 'test-napari'",
+      "pytest-cov; extra == 'test-napari'",
+      "pytest-qt; extra == 'test-napari'",
+      "zarr; extra == 'test-napari'"
+    ],
+    "requires_python": "<3.13,>=3.11",
+    "requires_external": null,
+    "project_url": null,
+    "provides_extra": [
+      "dev",
+      "napari",
+      "tabfm",
+      "test",
+      "test-napari"
+    ],
+    "provides_dist": null,
+    "obsoletes_dist": null
+  },
+  "npe1_shim": false
+}
