@@ -13,14 +13,13 @@
       "Programming Language :: Python",
       "Programming Language :: Python :: 3",
       "Programming Language :: Python :: 3 :: Only",
-      "Programming Language :: Python :: 3.11",
       "Programming Language :: Python :: 3.12",
       "Programming Language :: Python :: 3.13",
       "Programming Language :: Python :: 3.14",
       "Topic :: Scientific/Engineering :: Bio-Informatics",
       "Topic :: Scientific/Engineering :: Image Processing"
     ],
-    "description": "<p align=\"center\">\n  <img src=\"https://raw.githubusercontent.com/vibspatial/spatiato/main/src/spatiato/_static/logo.svg\" alt=\"Spatiato logo\" width=\"400\">\n</p>\n\n<h1 align=\"center\">spatiato: a spatial omics interface for napari.</h1>\n\n[![PyPI](https://img.shields.io/pypi/v/spatiato.svg)](https://pypi.org/project/spatiato/)\n\nBuilt around [`SpatialData`](https://spatialdata.scverse.org/en/stable/) and [`Harpy`](https://harpy.readthedocs.io/en/latest/) for interactive exploration, feature extraction, and object classification.\n\n`spatiato` is a napari plugin for viewing, exploring, and analyzing\n`SpatialData` datasets. It includes its own viewer for loading and\nbrowsing data inside napari, alongside annotation, feature extraction, and\ninteractive object classification workflows.\n\n## Installation\n\nInstall from [PyPI](https://pypi.org/project/spatiato/):\n\n```bash\npip install spatiato\n```\n\n## Quickstart\n\nThe quickest way to try the plugin is to create a small example `SpatialData`\nobject, write it to a temporary zarr store, read it back as an on-disk dataset,\nand launch the Spatiato napari interface with `Interactive`.\n\n```python\nimport tempfile\nfrom pathlib import Path\n\nimport harpy as hp\n\nfrom spatiato import Interactive\nfrom spatiato.datasets import blobs_multi_region\n\nzarr_path = Path(tempfile.mkdtemp()) / \"blobs_multi_region.zarr\"\n\nsdata = blobs_multi_region()\nsdata.write(zarr_path)\n\nsdata = hp.io.read_zarr(zarr_path)\nInteractive(sdata)\n```\n\nThis opens napari with the Spatiato widgets docked and the\n`blobs_multi_region` dataset available in the shared viewer state.\n`hp.io.read_zarr` opens table matrices lazily, as Spatiato's own reader does;\n`spatialdata.read_zarr` also works, and loads them into memory.\nShapes triangulation uses the fast Bermuda backend by default. To use Numba\ninstead, launch with `Interactive(sdata, triangulation_backend=\"numba\")`.\n\nThe current repository contains four working widgets:\n\n- `Viewer`\n- `Feature Extraction`\n- `Object Classification`\n- `Annotation`\n\nToday the plugin supports:\n\n- loading and viewing `SpatialData` through the Spatiato viewer widget\n- selecting a labels element, optional image, compatible coordinate system, and\n  linked table from the shared loaded `SpatialData`\n- calculating intensity and morphology features through Harpy\n- writing feature matrices into the selected `AnnData` table linked to the\n  labels element, as `.obsm[feature_key]`, with companion metadata in\n  `.uns[\"feature_matrices\"][feature_key]`\n- interactive manual annotation of instances in labels elements\n- interactive creation and editing of polygon shapes annotations\n- background `RandomForestClassifier` retraining on the selected feature\n  matrix stored in `.obsm[feature_key]` of the `AnnData` table linked to the\n  labels element\n- live prediction updates and labels recoloring\n- explicit write-back of in-memory table state to zarr\n- explicit reload of on-disk table state back into memory\n- multi-sample workflows through multi-region tables and explicit\n  labels/image/coordinate-system matching\n- headless feature extraction and classifier application for scripted or batch\n  processing\n\nExample spatiato session:\n\n<p align=\"center\">\n  <img src=\"https://raw.githubusercontent.com/vibspatial/spatiato/main/docs/_static/viewer.png\" alt=\"spatiato viewer example screenshot\" width=\"900\">\n</p>\n\n<p align=\"center\">\n  <img src=\"https://raw.githubusercontent.com/vibspatial/spatiato/main/docs/_static/object_classification.png\" alt=\"spatiato object classification example screenshot\" width=\"900\">\n</p>\n\n## Headless and Multi-Sample Workflows\n\nFor scripted or batch processing, use the public `spatiato.headless` module.\nIt can apply an exported classifier to an existing feature matrix, or compute\nthe required features before applying the classifier.\n\nThe headless APIs accept one labels element or a sequence of labels elements.\nFor multi-sample data, pass matching labels, image, and coordinate-system\nsequences so Harpy can build or apply a shared table-level feature matrix across\nthe selected samples. When features need image intensities, the channel\nselection is read from the exported classifier's `source_channels` metadata.\n\n```python\nimport harpy as hp\n\nfrom spatiato import headless\n\nsdata = hp.io.read_zarr(\"experiment.zarr\")\n\nresult = headless.apply_classifier_with_feature_extraction_from_path(\n    sdata,\n    \"classifier.spatiato-classifier.joblib\",\n    table_name=\"table_multi\",\n    labels_name=[\"sample_1_labels\", \"sample_2_labels\"],\n    coordinate_system=[\"sample_1\", \"sample_2\"],\n    image_name=[\"sample_1_image\", \"sample_2_image\"],\n)\n```\n\nPredictions go to `pred_class` and `pred_class_confidence`. If you pass\nanother `pred_class_column`, the confidences go to\n`<class column>_confidence`. How the predictions were made is recorded in\n`table.uns[\"classifier_config\"][<class column>]`. If the Object\nClassification widget shows the same data, click Reload in the widget after\nthe headless run to show the new predictions. If the run wrote `pred_class`,\nthe widget shows those predictions, but has no model of its own for them:\nits status asks you to train, and Export is unavailable until you do.\n\n## Local development\n\nCreate the development environment:\n\n```bash\n./create_env.sh\n```\n\nThen launch napari:\n\n```bash\nsource .venv/bin/activate\nnapari\n```\n\nOpen the widgets from the napari plugin menu:\n\n- `Plugins -> spatiato -> Viewer`\n- `Plugins -> spatiato -> Feature Extraction`\n- `Plugins -> spatiato -> Object Classification`\n- `Plugins -> spatiato -> Annotation`\n\n### Optional real-OpenGL renderer qualification\n\nThe tiled-points renderer includes one opt-in real-canvas qualification test at\n[`tests/viewer/tiled_points/vispy/test_real_canvas.py`](tests/viewer/tiled_points/vispy/test_real_canvas.py).\nIt is skipped during ordinary test runs because it requires a working\nQt, VisPy, and OpenGL environment. Run it explicitly with:\n\n```bash\nSPATIATO_RUN_REAL_GL_TESTS=1 \\\n.venv/bin/pytest -q tests/viewer/tiled_points/vispy/test_real_canvas.py\n```\n\nThe focused renderer unit tests remain part of ordinary test runs; this\nadditional qualification creates a real canvas, compiles and executes the\ncustom shaders, and compares the framebuffer result with standard VisPy\nmarkers.\n\n## Debug script\n\nA small local debug script is available at\n[`scripts/debug_widget.py`](scripts/debug_widget.py).\n\nIt creates a temporary `blobs_multi_region` zarr store, loads it into napari,\nand docks the Spatiato widgets automatically.\nThis is useful for quickly reproducing widget behavior during development.\n\nRun it with:\n\n```bash\nsource .venv/bin/activate\npython scripts/debug_widget.py\n```\n",
+    "description": "<p align=\"center\">\n  <img src=\"https://raw.githubusercontent.com/vibspatial/spatiato/main/src/spatiato/_static/logo.svg\" alt=\"spatiato\" width=\"400\">\n</p>\n\n<h1 align=\"center\">spatiato: a spatial omics interface for napari.</h1>\n\n<p align=\"center\">\n  <a href=\"https://pypi.org/project/spatiato/\"><img src=\"https://img.shields.io/pypi/v/spatiato.svg\" alt=\"PyPI version\"></a>\n  <a href=\"https://github.com/vibspatial/spatiato/actions/workflows/test.yaml\"><img src=\"https://github.com/vibspatial/spatiato/actions/workflows/test.yaml/badge.svg?branch=main\" alt=\"Tests\"></a>\n  <a href=\"https://codecov.io/gh/vibspatial/spatiato\"><img src=\"https://codecov.io/gh/vibspatial/spatiato/graph/badge.svg\" alt=\"Coverage\"></a>\n  <a href=\"https://github.com/vibspatial/spatiato/blob/main/LICENSE\"><img src=\"https://img.shields.io/github/license/vibspatial/spatiato.svg\" alt=\"License\"></a>\n</p>\n\nspatiato turns napari into a workspace for spatial omics. Built around\n[SpatialData](https://spatialdata.scverse.org/en/stable/) and\n[Harpy](https://harpy.readthedocs.io/en/latest/), it lets you work with your\nimages, cell segmentations, regions and transcripts in one interactive viewer,\nfrom a single sample to a multi-sample study, without writing code.\n\n<p align=\"center\">\n  <img src=\"https://raw.githubusercontent.com/vibspatial/spatiato_docs/main/static/spatiato_demo.gif\" alt=\"spatiato viewer demo: toggling channels, zooming, and coloring labels by group and gene expression\" width=\"900\">\n</p>\n\n## What you can do\n\n- **Explore.** Browse large multichannel images together with cell\n  segmentations, regions and transcripts. Color cells by any value in their\n  AnnData table, from cell types and clusters to gene expression, and zoom from\n  whole tissue to single cells.\n- **Annotate.** Draw and edit regions of interest, and label the cells inside\n  them in your table.\n- **Phenotype.** Compute cell features with\n  [Harpy](https://harpy.readthedocs.io/en/latest/), label a few cells by hand,\n  and let a classifier phenotype the rest. Predictions update as you annotate.\n- **Save to your dataset.** Annotations, regions, features and predictions are\n  written back into your SpatialData `.zarr` store, ready for further analysis\n  in Python. You decide when to save: spatiato tracks unsaved changes, writes\n  only what changed, and keeps large table matrices on disk instead of in\n  memory.\n\n## Installation\n\n```bash\npip install spatiato\n```\n\nspatiato supports Python 3.12 to 3.14 and installs napari along with it.\nIntel Macs are not supported, because numba, one of its dependencies, no longer\nprovides builds for them.\n\n## Getting started\n\n### In napari\n\nStart napari, open **Plugins \u2192 spatiato \u2192 Viewer**, click **Load SpatialData**\nand select a SpatialData `.zarr` folder. You can also open the folder with\n**File \u2192 Open Folder\u2026** or drag it onto the napari window.\n\nThe other tools are in the same menu: **Annotation**, **Feature Extraction**,\n**Object Classification** and **Image Histogram**.\n\n### From Python\n\n```python\nimport harpy as hp\nfrom spatiato import Interactive\n\nsdata = hp.io.read_zarr(\"path/to/data.zarr\")\nInteractive(sdata)\n```\n\n`hp.io.read_zarr` keeps large table matrices on disk until they are needed.\n`spatialdata.read_zarr` also works, but loads them into memory.\n\nNo dataset at hand? Try spatiato on a small synthetic example with two samples:\n\n```python\nimport tempfile\nfrom pathlib import Path\n\nimport harpy as hp\nfrom spatiato import Interactive\nfrom spatiato.datasets import blobs_multi_region\n\npath = Path(tempfile.mkdtemp()) / \"blobs_multi_region.zarr\"\nblobs_multi_region().write(path)\nInteractive(hp.io.read_zarr(path))\n```\n\n## Apply a classifier from a script\n\nExport a trained classifier from **Object Classification** and apply it to\nother samples or datasets. spatiato computes the features the classifier\nneeds, then writes the predictions to the `pred_class` and\n`pred_class_confidence` columns of the table.\n\n```python\nimport harpy as hp\nfrom spatiato import headless\n\nsdata = hp.io.read_zarr(\"experiment.zarr\")\n\nheadless.apply_classifier_with_feature_extraction_from_path(\n    sdata,\n    \"my_classifier.spatiato-classifier.joblib\",\n    table_name=\"table\",\n    labels_name=[\"sample_1_labels\", \"sample_2_labels\"],\n    coordinate_system=[\"sample_1\", \"sample_2\"],\n    image_name=[\"sample_1_image\", \"sample_2_image\"],\n)\n```\n\n## Contributing\n\nBug reports and feature requests are welcome on the\n[issue tracker](https://github.com/vibspatial/spatiato/issues). To set up a\ndevelopment environment and run the tests, see the\n[development guide](https://github.com/vibspatial/spatiato/blob/main/docs/development/setup.md).\n\n## License\n\nspatiato is released under the\n[BSD 3-Clause License](https://github.com/vibspatial/spatiato/blob/main/LICENSE).\nIt is developed by the\n[VIB Spatial Catalyst](https://vib.be/en/technologies/technology-portfolio/spatial-catalyst).\n",
     "description_content_type": "text/markdown",
     "docs_url": null,
     "download_url": null,
@@ -59,8 +58,9 @@
       "test",
       "torch"
     ],
-    "release_url": "https://pypi.org/project/spatiato/0.3.1/",
+    "release_url": "https://pypi.org/project/spatiato/0.4.0/",
     "requires_dist": [
+      "bermuda>=0.1.8",
       "dask[dataframe]",
       "filelock>=3.20.1",
       "harpy-analysis>=0.5.4",
@@ -69,7 +69,7 @@
       "loguru",
       "napari[all]>=0.10.0",
       "numba>=0.58.0",
-      "pandas<3.0",
+      "pandas",
       "pyarrow",
       "pyqtgraph>=0.13.7",
       "spatialdata>=0.8.0",
@@ -107,11 +107,11 @@
     ],
     "requires_python": "<3.15,>=3.12",
     "summary": "A spatial omics interface for napari.",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "yanked": false,
     "yanked_reason": null
   },
-  "last_serial": 43558846,
+  "last_serial": 45200825,
   "ownership": {
     "organization": null,
     "roles": [
@@ -313,30 +313,78 @@
         "yanked": false,
         "yanked_reason": null
       }
+    ],
+    "0.4.0": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "d6693a435cd11664da60ceb203dd445eaaecffd96ee56cc6e955ad00b4ed7af0"
+        },
+        "digests": {
+          "blake2b_256": "102e71aa0ce0bc0718289b75e45b067d99c661cba7e25eabbf69821b3cc571e1",
+          "md5": "446a6115575ceb339659ca27c70aa2e6",
+          "sha256": "34e56538d14f9bb2d6fb39ed33812aa2a6cbac93cb0cc125092b1d2c03df9939"
+        },
+        "downloads": -1,
+        "filename": "spatiato-0.4.0-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "446a6115575ceb339659ca27c70aa2e6",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": "<3.15,>=3.12",
+        "size": 682585,
+        "upload_time": "2026-12-16T08:38:17",
+        "upload_time_iso_8601": "2026-12-16T08:38:17.785337Z",
+        "url": "https://files.pythonhosted.org/packages/10/2e/71aa0ce0bc0718289b75e45b067d99c661cba7e25eabbf69821b3cc571e1/spatiato-0.4.0-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "39c300e094988caf9896068cc7de2f3a2fecd1c8c608ce4697ec914610354aa6",
+          "md5": "ffe37edb00923797adb4c0fa58da32b6",
+          "sha256": "aeee07d4ca5aefbb95fb5ae5553a1b6733b23a78e0cd6edbff0e06691c3d5e64"
+        },
+        "downloads": -1,
+        "filename": "spatiato-0.4.0.tar.gz",
+        "has_sig": false,
+        "md5_digest": "ffe37edb00923797adb4c0fa58da32b6",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": "<3.15,>=3.12",
+        "size": 2019967,
+        "upload_time": "2026-12-16T08:38:19",
+        "upload_time_iso_8601": "2026-12-16T08:38:19.938149Z",
+        "url": "https://files.pythonhosted.org/packages/39/c3/00e094988caf9896068cc7de2f3a2fecd1c8c608ce4697ec914610354aa6/spatiato-0.4.0.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
     ]
   },
   "urls": [
     {
       "comment_text": null,
       "core-metadata": {
-        "sha256": "b6e90156c05714753414ac7f506f694e2e6b230b7e3f84711b887741fd541dba"
+        "sha256": "d6693a435cd11664da60ceb203dd445eaaecffd96ee56cc6e955ad00b4ed7af0"
       },
       "digests": {
-        "blake2b_256": "c5b4c1ecb3fb07be35ae7730166530feaa7cbeb962bbbbdbc710bb4a42c89146",
-        "md5": "158c79eaedd5b1a9320c704ee22c2abe",
-        "sha256": "c5c252f050528666253bc1b8bbb9d2b9dc59d93215adf986d7df034a1e0187cc"
+        "blake2b_256": "102e71aa0ce0bc0718289b75e45b067d99c661cba7e25eabbf69821b3cc571e1",
+        "md5": "446a6115575ceb339659ca27c70aa2e6",
+        "sha256": "34e56538d14f9bb2d6fb39ed33812aa2a6cbac93cb0cc125092b1d2c03df9939"
       },
       "downloads": -1,
-      "filename": "spatiato-0.3.1-py3-none-any.whl",
+      "filename": "spatiato-0.4.0-py3-none-any.whl",
       "has_sig": false,
-      "md5_digest": "158c79eaedd5b1a9320c704ee22c2abe",
+      "md5_digest": "446a6115575ceb339659ca27c70aa2e6",
       "packagetype": "bdist_wheel",
       "python_version": "py3",
       "requires_python": "<3.15,>=3.12",
-      "size": 655102,
-      "upload_time": "2026-11-12T14:28:26",
-      "upload_time_iso_8601": "2026-11-12T14:28:26.857708Z",
-      "url": "https://files.pythonhosted.org/packages/c5/b4/c1ecb3fb07be35ae7730166530feaa7cbeb962bbbbdbc710bb4a42c89146/spatiato-0.3.1-py3-none-any.whl",
+      "size": 682585,
+      "upload_time": "2026-12-16T08:38:17",
+      "upload_time_iso_8601": "2026-12-16T08:38:17.785337Z",
+      "url": "https://files.pythonhosted.org/packages/10/2e/71aa0ce0bc0718289b75e45b067d99c661cba7e25eabbf69821b3cc571e1/spatiato-0.4.0-py3-none-any.whl",
       "yanked": false,
       "yanked_reason": null
     },
@@ -344,21 +392,21 @@
       "comment_text": null,
       "core-metadata": false,
       "digests": {
-        "blake2b_256": "2187c191000097792b4cebe01613bac285077171aec71a576c7e4de42e200a5d",
-        "md5": "4f60d249807c267c2cfafb079385fbe9",
-        "sha256": "6579d7dabcc003f66d13ce072924664131007e87ed3bc697dd0a8452a975c223"
+        "blake2b_256": "39c300e094988caf9896068cc7de2f3a2fecd1c8c608ce4697ec914610354aa6",
+        "md5": "ffe37edb00923797adb4c0fa58da32b6",
+        "sha256": "aeee07d4ca5aefbb95fb5ae5553a1b6733b23a78e0cd6edbff0e06691c3d5e64"
       },
       "downloads": -1,
-      "filename": "spatiato-0.3.1.tar.gz",
+      "filename": "spatiato-0.4.0.tar.gz",
       "has_sig": false,
-      "md5_digest": "4f60d249807c267c2cfafb079385fbe9",
+      "md5_digest": "ffe37edb00923797adb4c0fa58da32b6",
       "packagetype": "sdist",
       "python_version": "source",
       "requires_python": "<3.15,>=3.12",
-      "size": 20039865,
-      "upload_time": "2026-11-12T14:28:29",
-      "upload_time_iso_8601": "2026-11-12T14:28:29.036821Z",
-      "url": "https://files.pythonhosted.org/packages/21/87/c191000097792b4cebe01613bac285077171aec71a576c7e4de42e200a5d/spatiato-0.3.1.tar.gz",
+      "size": 2019967,
+      "upload_time": "2026-12-16T08:38:19",
+      "upload_time_iso_8601": "2026-12-16T08:38:19.938149Z",
+      "url": "https://files.pythonhosted.org/packages/39/c3/00e094988caf9896068cc7de2f3a2fecd1c8c608ce4697ec914610354aa6/spatiato-0.4.0.tar.gz",
       "yanked": false,
       "yanked_reason": null
     }
