@@ -1,0 +1,229 @@
+{
+  "info": {
+    "author": null,
+    "author_email": "Rinki Dasgupta <rinkidsgpt@gmail.com>, Kaushik Das <kaushik.k.das@gmail.com>",
+    "bugtrack_url": null,
+    "classifiers": [
+      "Development Status :: 4 - Beta",
+      "Framework :: napari",
+      "Intended Audience :: Science/Research",
+      "License :: OSI Approved :: MIT License",
+      "Operating System :: OS Independent",
+      "Programming Language :: Python :: 3",
+      "Topic :: Scientific/Engineering :: Bio-Informatics",
+      "Topic :: Scientific/Engineering :: Image Processing"
+    ],
+    "description": "# TransiScope\r\n\r\n[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)\r\n[![PyPI](https://img.shields.io/pypi/v/transiscope.svg)](https://pypi.org/project/transiscope/)\r\n[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25531446.svg)](https://doi.org/10.5281/zenodo.25531446)\r\n\r\n**An Interactive Open-Source Platform for Automated Detection and Analysis of Transient Events in Time-Lapse Microscopy**\r\n\r\n![TransiScope v2.0.0 Interface](https://raw.githubusercontent.com/InnovationLine/TransiScope/main/image/README/transiscope_v2_gui.png)\r\n\r\n***A screenshot of the main TransiScope v2.0.0 interface.***\r\n\r\n---\r\n\r\n## Overview\r\n\r\nTransiScope is a user-friendly desktop application designed for biologists and researchers to analyze time-lapse microscopy data. It simplifies the entire workflow from data import to results export, enabling rapid, reproducible analysis of cellular events.\r\n\r\nThe tool provides an intuitive graphical user interface (GUI) built on the powerful [Napari](https://napari.org/) viewer, allowing users to perform end-to-end analysis of cellular events.\r\n\r\n## Statement of Need\r\n\r\nQuantifying transient cellular events\u2014such as calcium transients, vesicle fusion, or fluorescence fluctuations\u2014is fundamental to understanding biological processes. While powerful algorithms for event detection exist (Difference of Gaussians, Otsu thresholding, peak detection), applying them requires either:\r\n\r\n- **Programming expertise**: Writing custom scripts in ImageJ/Fiji or Python\r\n- **Manual parameter tuning**: Time-consuming trial-and-error that introduces subjective bias\r\n- **Complex multi-step workflows**: Juggling multiple tools and file formats\r\n\r\nExisting bioimage analysis platforms face specific limitations:\r\n\r\n- **ImageJ/Fiji** with plugins like TrackMate excel at particle tracking but require complex, multi-step workflows for temporal event detection\r\n- **CellProfiler** is optimized for high-throughput segmentation but not for analyzing rapid intensity-based temporal events within user-defined regions\r\n- **Specialized tools** like ThunderSTORM focus on single-molecule localization, not functional temporal dynamics\r\n\r\n**TransiScope bridges this gap** by providing:\r\n\r\n1. **Interactive, data-driven parameter optimization**: Analyzes multiple regions of interest (ROIs) to automatically propose optimal detection parameters, eliminating subjective manual tuning\r\n2. **Unified workflow**: Complete analysis from file import to results export within a single, intuitive GUI\u2014no scripting required\r\n3. **Automated normalization**: Event rates normalized by time and ROI area (events/sec/\u00b5m\u00b2) for direct cross-experiment comparison\r\n4. **Complete transparency**: All parameters and analysis steps automatically logged for reproducibility\r\n\r\nTransiScope makes sophisticated event detection accessible to biologists without computational backgrounds, while maintaining the rigor and reproducibility required for quantitative research.\r\n\r\n## Key Features\r\n\r\n- **Versatile, Memory-Efficient Data Import:** Load `.avi`, `.mov`, `.mp4`, `.mkv`, `.m4v` videos (single-pass greyscale) and multi-page / OME `.tif`/`.tiff` stacks (lazy memory-mapped for large recordings), with user-editable FPS, pixel size ($\\mu\\text{m/pixel}$), and frame-range selection.\r\n- **Drift Stabilization & Frame-by-Frame ROI Tracking:** Subpixel phase cross-correlation video stabilization (`registration.py`), automated 2D DoG active-ROI discovery, bidirectional Napari `Shapes` add/edit/delete sync, and Hungarian frame-by-frame spot/ROI tracking (`tracking.py`) with local concentric annulus background subtraction.\r\n- **Multi-Detector Temporal Event Engine (`mode='nearest'`):**\r\n  - **1D Difference of Gaussians (DoG):** Detects transient intensity peaks with FWHM duration bounds and dual noise-calibrated **Global Consensus** or **Per-ROI Adaptive** parameter estimation.\r\n  - **Detrended Threshold Detection:** Supports null-guarded Otsu, robust MAD-Z, and manual thresholds with configurable min/max duration bounds.\r\n  - **Scission Step/Plateau Detection (`ruptures` PELT):** Penalized piecewise-constant change-point detection ($\\beta = c\\hat{\\sigma}^2\\ln T$) for step and plateau transitions.\r\n- **Interactive Trace Viewer & Statistical Rigor:** Inspect $F(t)$, $F_0(t)$, $\\Delta F/F_0(t)$, and DoG traces with shaded events, export Event CSV, ROI Summary CSV (including 0-event negative controls), Time-Traces CSV, annotated ROI maps, and exact Garwood 95% Poisson confidence intervals vs. multi-ROI group SEM.\r\n\r\n## Installation\r\n\r\n### Option 1: Standalone Installers (Recommended for most users)\r\n\r\nDownload the pre-built installer for your operating system \u2014 **no Python installation required**:\r\n\r\n| Platform | Download | Size | Status |\r\n|----------|----------|------|--------|\r\n| Windows | [TransiScope-Windows.zip](https://github.com/InnovationLine/TransiScope/releases/download/v2.0.0/TransiScope-Windows.zip) | ~291 MB | **Tested** |\r\n| macOS | [TransiScope-macOS.zip](https://github.com/InnovationLine/TransiScope/releases/download/v2.0.0/TransiScope-macOS.zip) | ~261 MB | Experimental |\r\n\r\n**Windows:**\r\n1. Download and extract `TransiScope-Windows.zip`\r\n2. Open the extracted `TransiScope` folder\r\n3. Double-click `TransiScope.exe` to launch\r\n\r\n**macOS (experimental):**\r\n1. Download and extract `TransiScope-macOS.zip`\r\n2. Open the extracted `TransiScope` folder\r\n3. Double-click `TransiScope` to launch\r\n4. If you see a security warning, go to System Preferences \u2192 Privacy & Security and click \"Open Anyway\"\r\n\r\n> **Note:** The macOS standalone installer has not been fully tested. If you encounter issues on macOS, please use the pip installation method below or [open an issue](https://github.com/InnovationLine/TransiScope/issues).\r\n\r\n### Option 2: Install via pip (For Python users)\r\n\r\nIf you prefer using Python or want to integrate TransiScope into your workflow:\r\n\r\n```bash\r\n# First, create and activate a virtual environment\r\npython -m venv venv\r\nsource venv/bin/activate  # On Windows, use: venv\\Scripts\\activate\r\n\r\n# Now, install the package from PyPI\r\npip install transiscope\r\n```\r\n\r\nFor the latest development version, you can also install directly from GitHub:\r\n\r\n```bash\r\npip install git+https://github.com/InnovationLine/TransiScope.git\r\n```\r\n\r\n## Quick Start\r\n\r\n1. **Launch the application:**\r\n   Open your terminal or command prompt (with the virtual environment activated) and run:\r\n\r\n   ```bash\r\n   transiscope\r\n   ```\r\n2. **Load Data:**\r\n   Click the **\"Load File\"** button to open your microscopy data (`.avi` or `.tif`/`.tiff`).\r\n3. **Draw an ROI:**Select your preferred **ROI drawing mode** (Rectangle, Ellipse, Polygon, or Freehand Path) from the dropdown menu in the \"Preprocessing & ROI\" section, then draw one or more regions around the cells you want to analyze. The interface now provides helpful tooltips for all controls.\r\n4. **Run Analysis:**\r\n   Adjust parameters in the GUI dock widget as needed (e.g., Gaussian sigma, thresholding method). Click the **\"Run Analysis\"** button to start processing.\r\n5. **Explore Results:**\r\n   View the generated plots for event traces and intensity profiles. Use the **\"Save Data\"** button to export your quantitative results to a CSV file.\r\n\r\nFor a detailed reference, see the full [User Guide](./UserGuide.md).\r\n\r\n## System Requirements\r\n\r\n- Python >= 3.8\r\n- The core dependencies are listed in the `pyproject.toml` file and include:\r\n  - `numpy`\r\n  - `scipy`\r\n  - `opencv-python-headless`\r\n  - `tifffile`\r\n  - `scikit-image`\r\n  - `napari[all]`\r\n  - `shapely`\r\n  - `ruptures`\r\n\r\n## How to Cite\r\n\r\nIf you use TransiScope in your research, please cite it using the metadata below.\r\n\r\n## Tutorial: An Interactive Guide\r\n\r\nFor a hands-on tutorial that walks you through a complete analysis workflow\u2014from loading data to exporting results\u2014please see our comprehensive Jupyter Notebook. This is the best place to start to understand the full capabilities of TransiScope.\r\n\r\n<a href=\"./examples/comprehensive_analysis_guide.ipynb\" target=\"_blank\" rel=\"noopener noreferrer\">\r\n    <img src=\"https://img.shields.io/badge/Launch-Interactive%20Tutorial-blue?style=for-the-badge&logo=jupyter\" alt=\"Launch Interactive Tutorial\" />\r\n</a>\r\n\r\n## For Developers\r\n\r\nWe welcome contributions! To set up a development environment:\r\n\r\n### Setting up the Environment\r\n\r\n```bash\r\n# Clone the repository\r\ngit clone https://github.com/InnovationLine/TransiScope.git\r\ncd TransiScope\r\n\r\n# Create a virtual environment\r\npython -m venv venv\r\nsource venv/bin/activate\r\n\r\n# Install in editable mode with developer dependencies\r\npip install -e .\r\n```\r\n\r\n### Running the GUI from source\r\n\r\nTo launch the GUI directly from the source code, run:\r\n\r\n```bash\r\npython -m TransiScope.gui_manager\r\n```\r\n\r\nFor more details on the project structure and architecture, please see our [Architecture Guide](./ARCHITECTURE.md).\r\n\r\n## License\r\n\r\nThis project is licensed under the MIT License. See the [LICENSE](./LICENSE) file for details.\r\nThis license permits free use, modification, and distribution of the software, provided the original copyright and license notice are included in any copies.\r\n\r\n## Citation\r\n\r\n*TransiScope* is academic software. If you use it in your research, please cite it as follows:\r\n\r\n> Dasgupta, Rinki, & Das, Kaushik. (2026). *TransiScope* (Version 2.0.0) \\[Software\\]. Zenodo. https://doi.org/10.5281/zenodo.25531446\r\n",
+    "description_content_type": "text/markdown",
+    "docs_url": null,
+    "download_url": null,
+    "downloads": {
+      "last_day": -1,
+      "last_month": -1,
+      "last_week": -1
+    },
+    "dynamic": [
+      "License-File"
+    ],
+    "home_page": null,
+    "keywords": null,
+    "license": null,
+    "license_expression": null,
+    "license_files": [
+      "LICENSE"
+    ],
+    "maintainer": null,
+    "maintainer_email": null,
+    "name": "TransiScope",
+    "package_url": "https://pypi.org/project/TransiScope/",
+    "platform": null,
+    "project_url": "https://pypi.org/project/TransiScope/",
+    "project_urls": {
+      "Bug Tracker": "https://github.com/InnovationLine/TransiScope/issues",
+      "Homepage": "https://github.com/InnovationLine/TransiScope"
+    },
+    "provides_extra": [
+      "dev"
+    ],
+    "release_url": "https://pypi.org/project/TransiScope/2.0.0/",
+    "requires_dist": [
+      "numpy",
+      "scipy",
+      "opencv-python-headless",
+      "imageio-ffmpeg",
+      "tifffile",
+      "scikit-image",
+      "napari[all]",
+      "npe2",
+      "shapely",
+      "ruptures",
+      "matplotlib",
+      "dask",
+      "pytest; extra == \"dev\"",
+      "pytest-qt; extra == \"dev\"",
+      "pytest-cov; extra == \"dev\""
+    ],
+    "requires_python": ">=3.9",
+    "summary": "An interactive Napari plugin and desktop application for drift-stabilized, ROI-tracked detection and analysis of transient fluorescence events in time-lapse microscopy.",
+    "version": "2.0.0",
+    "yanked": false,
+    "yanked_reason": null
+  },
+  "last_serial": 45535995,
+  "ownership": {
+    "organization": null,
+    "roles": [
+      {
+        "role": "Owner",
+        "user": "kaushik_das"
+      }
+    ]
+  },
+  "releases": {
+    "1.0.0": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "caf79a1dea5e37e7324496fdfd25ad71ca045556e437e6caf14a1ddbe4803807"
+        },
+        "digests": {
+          "blake2b_256": "e62a3abefe74e03d9f354027f2b3d07dd0aa3db4d1475fe3a0e065a0059c725d",
+          "md5": "a7a2b7f89cecbbc18745265e6efaa2c1",
+          "sha256": "d1192f04faa691e56bacc07f525f1a43e1e4ef4919bc44bf49efa93321b7b2d0"
+        },
+        "downloads": -1,
+        "filename": "transiscope-1.0.0-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "a7a2b7f89cecbbc18745265e6efaa2c1",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.8",
+        "size": 30224,
+        "upload_time": "2025-11-30T12:54:44",
+        "upload_time_iso_8601": "2025-11-30T12:54:44.259770Z",
+        "url": "https://files.pythonhosted.org/packages/e6/2a/3abefe74e03d9f354027f2b3d07dd0aa3db4d1475fe3a0e065a0059c725d/transiscope-1.0.0-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "d4d047d3bcf01253b4f9306a60c08af0bf6c9a5bf0f3fa7d10e0269fd29b36f0",
+          "md5": "a32730c09b4b3b55e47e10ec383a5f03",
+          "sha256": "188d8180ba13f72e87935ab6442ddfaad0add89e0d02f3c071bdd6a9df13acaa"
+        },
+        "downloads": -1,
+        "filename": "transiscope-1.0.0.tar.gz",
+        "has_sig": false,
+        "md5_digest": "a32730c09b4b3b55e47e10ec383a5f03",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.8",
+        "size": 32937,
+        "upload_time": "2025-11-30T12:54:45",
+        "upload_time_iso_8601": "2025-11-30T12:54:45.584329Z",
+        "url": "https://files.pythonhosted.org/packages/d4/d0/47d3bcf01253b4f9306a60c08af0bf6c9a5bf0f3fa7d10e0269fd29b36f0/transiscope-1.0.0.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "2.0.0": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "0f332b769dcaf64753240305659a60a211cddf93233a7858682961ec6b981489"
+        },
+        "digests": {
+          "blake2b_256": "94d97fe3df184f46e2d9121cedbd901ab42261c25b1e7c0266208bf2fc210b8c",
+          "md5": "3120fd4ae88aa0b5fc76576fe0dd4e4b",
+          "sha256": "136f289d7e9686c680bebac4f3de986dfc0f2e7fe04d0dfd177fec5d65db4ac0"
+        },
+        "downloads": -1,
+        "filename": "transiscope-2.0.0-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "3120fd4ae88aa0b5fc76576fe0dd4e4b",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 74611,
+        "upload_time": "2026-12-22T15:20:30",
+        "upload_time_iso_8601": "2026-12-22T15:20:30.449672Z",
+        "url": "https://files.pythonhosted.org/packages/94/d9/7fe3df184f46e2d9121cedbd901ab42261c25b1e7c0266208bf2fc210b8c/transiscope-2.0.0-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "77ebce593c6dc51fb1ce751aa7efcf05116b0d5e77b31f2669f96f3970bcf3a3",
+          "md5": "d17da796ee90096a70ae5c0093d82560",
+          "sha256": "c5c57b2960974dc1559b355d989ce6b26319c3650ed0b4bca4dec783ccb885f3"
+        },
+        "downloads": -1,
+        "filename": "transiscope-2.0.0.tar.gz",
+        "has_sig": false,
+        "md5_digest": "d17da796ee90096a70ae5c0093d82560",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 81729,
+        "upload_time": "2026-12-22T15:20:31",
+        "upload_time_iso_8601": "2026-12-22T15:20:31.450990Z",
+        "url": "https://files.pythonhosted.org/packages/77/eb/ce593c6dc51fb1ce751aa7efcf05116b0d5e77b31f2669f96f3970bcf3a3/transiscope-2.0.0.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ]
+  },
+  "urls": [
+    {
+      "comment_text": null,
+      "core-metadata": {
+        "sha256": "0f332b769dcaf64753240305659a60a211cddf93233a7858682961ec6b981489"
+      },
+      "digests": {
+        "blake2b_256": "94d97fe3df184f46e2d9121cedbd901ab42261c25b1e7c0266208bf2fc210b8c",
+        "md5": "3120fd4ae88aa0b5fc76576fe0dd4e4b",
+        "sha256": "136f289d7e9686c680bebac4f3de986dfc0f2e7fe04d0dfd177fec5d65db4ac0"
+      },
+      "downloads": -1,
+      "filename": "transiscope-2.0.0-py3-none-any.whl",
+      "has_sig": false,
+      "md5_digest": "3120fd4ae88aa0b5fc76576fe0dd4e4b",
+      "packagetype": "bdist_wheel",
+      "python_version": "py3",
+      "requires_python": ">=3.9",
+      "size": 74611,
+      "upload_time": "2026-12-22T15:20:30",
+      "upload_time_iso_8601": "2026-12-22T15:20:30.449672Z",
+      "url": "https://files.pythonhosted.org/packages/94/d9/7fe3df184f46e2d9121cedbd901ab42261c25b1e7c0266208bf2fc210b8c/transiscope-2.0.0-py3-none-any.whl",
+      "yanked": false,
+      "yanked_reason": null
+    },
+    {
+      "comment_text": null,
+      "core-metadata": false,
+      "digests": {
+        "blake2b_256": "77ebce593c6dc51fb1ce751aa7efcf05116b0d5e77b31f2669f96f3970bcf3a3",
+        "md5": "d17da796ee90096a70ae5c0093d82560",
+        "sha256": "c5c57b2960974dc1559b355d989ce6b26319c3650ed0b4bca4dec783ccb885f3"
+      },
+      "downloads": -1,
+      "filename": "transiscope-2.0.0.tar.gz",
+      "has_sig": false,
+      "md5_digest": "d17da796ee90096a70ae5c0093d82560",
+      "packagetype": "sdist",
+      "python_version": "source",
+      "requires_python": ">=3.9",
+      "size": 81729,
+      "upload_time": "2026-12-22T15:20:31",
+      "upload_time_iso_8601": "2026-12-22T15:20:31.450990Z",
+      "url": "https://files.pythonhosted.org/packages/77/eb/ce593c6dc51fb1ce751aa7efcf05116b0d5e77b31f2669f96f3970bcf3a3/transiscope-2.0.0.tar.gz",
+      "yanked": false,
+      "yanked_reason": null
+    }
+  ],
+  "vulnerabilities": []
+}
