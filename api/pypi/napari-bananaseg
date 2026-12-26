@@ -1,0 +1,173 @@
+{
+  "info": {
+    "author": "Hiroki Kawai",
+    "author_email": null,
+    "bugtrack_url": null,
+    "classifiers": [
+      "Framework :: napari",
+      "Operating System :: OS Independent",
+      "Programming Language :: Python :: 3",
+      "Topic :: Scientific/Engineering :: Image Processing"
+    ],
+    "description": "<p align=\"center\"><img src=\"https://raw.githubusercontent.com/neurobiology-ut/napari-bananaseg/main/docs/logo.png\" alt=\"BananaSeg\" width=\"480\"></p>\n\nEnglish | [\u65e5\u672c\u8a9e](https://github.com/neurobiology-ut/napari-bananaseg/blob/main/README.ja.md)\n\n# BananaSeg\n\n**BananaSeg** (`napari-bananaseg`) segments organelles and other structures in microscopy images **without training**.\nYou type what to segment (\"mitochondria, endoplasmic reticulum\") and a one-sentence description of the sample.\nA chat model (`gemini-4-neon`) writes the instruction, and an image-generation model (`gemini-nano-banana-3`)\nrepaints each structure in its own colour. BananaSeg turns the colours back into a Labels layer.\n\n- No annotation, no training, no local GPU\n- Works in [napari](https://napari.org) (2D, 3D and nD) and from the command line\n- Saves every request (input, prompt, raw output) so each result can be checked\n- The method of the paper by [Sakano, Hirabayashi & Kawai (2026)](https://doi.org/10.64898/2026.12.15.774033), with the code for every figure in [`paper/`](https://github.com/neurobiology-ut/napari-bananaseg/blob/main/paper/README.md)\n\n![EM slice and BananaSeg labels](https://raw.githubusercontent.com/neurobiology-ut/napari-bananaseg/main/docs/example_hela.jpg)\n\n*Left, a FIB-SEM slice of a HeLa cell (OpenOrganelle jrc_hela-2, CC BY 4.0). Right, BananaSeg labels in automatic mode without training: mitochondria (green), ER including the nuclear envelope (magenta) and nucleus (blue).*\n\n## Installation\n\nInstall into its own environment, not into your system Python. With conda (or mamba):\n\n```bash\nconda create -n bananaseg -c conda-forge python=3.11 napari pyqt\nconda activate bananaseg\npip install napari-bananaseg\nnapari\n```\n\nOr with [uv](https://docs.astral.sh/uv/):\n\n```bash\nuv venv --python 3.11 bananaseg-env\nsource bananaseg-env/bin/activate          # Windows: bananaseg-env\\Scripts\\activate\nuv pip install \"napari[pyqt6]\" napari-bananaseg\nnapari\n```\n\nnapari itself is not a dependency of the package, so the command-line tool (`bananaseg`) can be\ninstalled without it; leave out `napari` above if you only need the command line.\n\nFor development (tests included):\n\n```bash\nuv venv --python 3.11 .venv\nuv pip install --python .venv/bin/python -e \".[testing]\"   # includes napari[pyqt6]\n.venv/bin/napari -w napari-bananaseg\n```\n\nOpen it from `Plugins \u2192 BananaSeg`.\n\n### API key\nPaste the key you got from [Google AI Studio](https://aistudio.google.com/apikey) into the **Gemini API key** box at the top of the widget,\nthen press **Save & test**. With \"Remember in Keychain\" checked, the key is saved to the system keychain (macOS Keychain,\nWindows Credential Manager or the Linux Secret Service, via `keyring`; never to a plain file),\nand it is loaded automatically the next time you start napari. **Test** checks the key and model access without generating an image (no image cost).\n**Forget** deletes it from the keychain. Setting the environment variable `GEMINI_API_KEY` also works\n(the command-line tool tries the environment variable first, the widget the keychain first).\nFor Gemini for business / Vertex, enter a GCP project in \"Project\" (or set `BANANA_GCP_PROJECT`).\n\n### Your images are sent to Google\n\nEvery slice you segment is uploaded to the Gemini API (Google). Check that your data may be sent to\nan external service (unpublished or patient data, agreements with collaborators) before you use it,\nand check Google's terms for your account type on whether inputs are used for training.\n\n### Cost\n\nIn the paper's runs (auto mode, one 2D EM image, thinking high), one image cost about\nUS$0.27 (Gemini chat model plus image model, December 2026 prices). Prices change; `report.json`\nrecords the token counts of every call so you can recompute the cost.\n\n## Quick start\n\nIn napari:\n\n![The BananaSeg panel in napari, filled in with the settings for a HeLa FIB-SEM volume, before pressing Segment](https://raw.githubusercontent.com/neurobiology-ut/napari-bananaseg/main/docs/napari_hela.png)\n\n1. Open an image and start `Plugins \u2192 BananaSeg`.\n2. Paste your Gemini API key and press **Save & test** (see [API key](#api-key)).\n3. In **Segment**, type the targets, for example `mitochondria, endoplasmic reticulum`.\n4. In **Context**, describe the sample in one or two sentences (see [Writing the sample description](https://github.com/neurobiology-ut/napari-bananaseg/blob/main/paper/README.md#writing-the-sample-description)).\n5. Leave **Mode** on `auto` and press **Segment**.\n\nFrom the command line:\n\n```bash\nexport GEMINI_API_KEY=...\nbananaseg em.png --target \"mitochondria, endoplasmic reticulum\" \\\n    --context \"Scanning electron micrograph of a cultured cell, 5 nm/pixel, membranes appear dark.\" \\\n    --out results/\n```\n\nThe labels are in `results/em/labels.tif` (1, 2, ... in the order of `--target`, 0 background).\n\n## How it works\n\nNano Banana 3 is an image *generation* model. Its API has no mode that returns segmentation results\n(the `mask` input is for specifying which region to edit). So this plugin:\n\n1. Normalizes the slice to 8-bit RGB using the layer's contrast limits.\n2. Downscales the long side to 2048 px or less and **pads it with black** to the nearest supported aspect ratio, so there is no stretching.\n3. Draws Points and Boxes on the image as **magenta markers** (visual prompts).\n4. Requests a lossless PNG output in one of the modes below and converts the colours back to labels.\n5. Removes the padding, resamples back to the original size, fills tiny holes (optionally all holes) and removes small objects.\n\n### Flow of one run\n\n![Flow of one run: in auto mode Gemini 4 Neon finds look-alike structures and writes the prompt (you may edit it), in the other modes the built-in prompt or your own prompt is used, then Nano Banana 3 repaints every slice and the colours become labels](https://raw.githubusercontent.com/neurobiology-ut/napari-bananaseg/main/docs/flow.png)\n\nThe prompt is decided once per run and used for every slice. Every prompt that is sent is saved\nwith the result (see [Logs](#logs)).\n\n**auto mode** runs the three steps (helpers, prompt, painting) in one go when you press Segment,\nand writes its own prompt. The prompt is shown, read-only, in the panel's prompt box. To see it\nbefore painting, press **Ask Gemini (Neon) to write it** first. Segment then uses that prompt and\nthe same helpers.\n\nTo edit Neon's prompt before painting, tick **Edit Neon's prompt before painting** and press\n**Ask Gemini (Neon) to write it**. The panel shows the colour of each class (targets and helpers),\nfor example *#00FF00 mitochondria (target) \u00b7 #FF0000 vesicle (helper)*. Edit the prompt, keep every\ncolour, and press Segment. The same helpers are used, and BananaSeg will not run if a colour is\nmissing. On the command line:\n\n```bash\nbananaseg em.tif --target \"mitochondria\" --plan-only --out plan       # writes plan/em/prompt.txt and helpers.txt\n# edit plan/em/prompt.txt, then\nbananaseg em.tif --target \"mitochondria\" --helpers \"$(cat plan/em/helpers.txt)\" \\\n    --prompt-file plan/em/prompt.txt --out results\n```\n\n**Custom prompt** (the other modes; `--prompt-file` on the command line) replaces the\nbuilt-in prompt. **Load built-in prompt** gives a starting point. In the text,\n\n- `{target}` becomes the Segment field and `{context}` the Context field\n- `{classes}` becomes the colour of each class, for example *every mitochondria in solid green\n  (#00FF00); every endoplasmic reticulum in solid red (#FF0000); the other pixels will be solid black*.\n  It names the classes and colours only. Describe each class in your own sentences around it.\n\nThe output is still read according to the mode: white in binary, green in overlay, and in classes\nand auto mode the class colours in the order of the Segment field (then the helpers). So in those\nmodes the prompt must contain `{classes}` or name every class colour, or BananaSeg will not run it.\n\n### Modes\n\n| Mode | What the model is asked for | Output |\n|---|---|---|\n| **auto** (default) | Gemini 4 Neon looks at the image, picks up to 4 look-alike structures as *helper classes* and writes a multi-class prompt; Nano Banana 3 paints every class in its own solid colour on black | only your target class(es); helpers optionally as a separate layer |\n| classes | the comma-separated classes you list, one colour each on black | one label per class |\n| overlay | target painted bright green on the unchanged image | binary |\n| binary | target white, everything else black | binary (optionally split into components) |\n| instances | each object in a distinct colour on black | instance labels |\n| cutout | target kept, background transparent | binary |\n\nWhy auto: asked for a single class (white on black), the model tends to paint the *outlines of\nsimilar structures* as the target (e.g. mitochondrial membranes as ER). Giving those structures\ntheir own colour removes this (see the paper).\n\n### Command line / scripts (no napari needed)\n\n```bash\nexport GEMINI_API_KEY=...\nbananaseg em.png --target \"endoplasmic reticulum\" --thinking high --out results/\nbananaseg stack.tif --target mitochondria --slices all --stride 4      # 3D\nbananaseg em.tif --target \"mitochondria, endoplasmic reticulum\" --context \"cultured neurons, SEM\" \\\n    --stretch 1,99.8 --max-helpers 4 --exclude-helpers vesicle,ribosome --strict\nbananaseg stack.tif --target \"mitochondria, endoplasmic reticulum\" --slices all --vote3d mitochondria\n```\n\nOptions used in the paper:\n\n| Option | Meaning |\n|---|---|\n| `--mode auto` (default) | the chat model picks helper classes and writes the prompt |\n| `--thinking high` (default) | the image model's reasoning level |\n| `--stretch LO,HI` | stretch each slice to these percentiles of its non-zero pixels before sending (low-contrast 8-bit EM) |\n| `--max-helpers N` | most helper classes the chat model may propose (default 4); targets plus helpers are capped at 7 colours |\n| `--helpers A,B` / `--exclude-helpers A,B` | give the helper classes yourself / drop proposed helpers whose name contains these words |\n| `--strict` | fail instead of falling back (built-in prompt, generic helper or another chat model) when the chat model fails |\n| `--vote3d A,B` | 3D: object vote over the slices for compact classes (see \"Known behaviour\") |\n| `--chat-model` | chat model (default `gemini-4-neon`; without `--strict` the newest available Flash model is used if your key cannot use it) |\n\nWhen processing several images, a failed image is reported and the run continues; the exit code is 1\nif any image or slice failed.\n\nEach image gets `labels.tif`, `helpers.tif` (auto), `prompt.txt`, `report.json` and a\n`requests/` folder with every request (input, exact prompt, parameters, raw output).\n\n### 3D / nD\n\n- The **slice axis** can be any leading axis. The other leading axes (such as T and C) stay fixed at the viewer's current position.\n- `Current slice`, `All slices` or `Slice range`.\n- **Every N-th slice**: only every N slices are sent to the model, and the slices in between are filled by **signed distance (shape) interpolation**. This cuts the cost to 1/N.\n- **Link object ids through slices**: matches labels between adjacent slices by IoU, so one object keeps the same label id through z.\n- Parallel requests, a retry on 429/5xx, and an in-memory cache (re-running the same slice with the same prompt is free).\n- A slice that fails is interpolated from the slices on either side, and the failure is reported.\n- Asks for confirmation before sending more than 20 requests.\n\n### Logs\n\nThe widget saves every request (input image, exact prompt, parameters, raw output) under\n`~/BananaSeg_logs/<session>/` by default; untick \"Save every request\" under Model / API to turn it off.\nThe command-line tool writes the same to the `requests/` folder of each result.\n\n### Known behaviour\n\n- **3D vote**: only the classes named in the vote (for example mitochondria and lysosomes) and the\n  helper classes take part. Their pixels are joined into 3D components, and each component takes its\n  majority class. A small target object touching a large helper region can therefore be removed.\n  Pixels of other classes, and unpainted pixels, are never changed. So if a mitochondrion is painted\n  as ER, or left out, in one slice, the vote does not correct it.\n- **Clean-up**: holes of up to 64 px inside a class are filled with that class, even if another class\n  sits in the hole. With \"Fill holes\", any enclosed region is filled.\n- **Points and boxes** are used by the built-in prompts only. In auto mode and with a custom prompt\n  they are drawn on the image but not mentioned in the prompt.\n- If the model returns another aspect ratio than requested, its output is resized to fit.\n\n## Using the paper's settings\n\nThe commands and sample descriptions used in the paper (2D electron micrographs, FIB-SEM volumes of cells and of tissues),\nthe matching napari settings and how to write the sample description are in [`paper/README.md`](https://github.com/neurobiology-ut/napari-bananaseg/blob/main/paper/README.md#segment-your-images-with-the-papers-settings).\n\n## Development\n\n```bash\nxvfb-run -a .venv/bin/python -m pytest tests   # runs offline, without the real API (Linux: xvfb for the widget tests)\nNAPARI_BANANA_MOCK=1 .venv/bin/napari # check the UI with the mock backend (a threshold)\n```\n\nNote: on macOS, `QT_QPA_PLATFORM=offscreen` crashes the napari viewer with a segfault, so run the widget tests on the normal platform.\n\n## Citation\n\nIf you use BananaSeg, please cite: T. Sakano, Y. Hirabayashi & H. Kawai, \"BananaSeg: training-free\norganelle segmentation in electron microscopy with a generative image model\", bioRxiv (2026), https://doi.org/10.64898/2026.12.15.774033.\nSee `CITATION.cff`.\n\n## Limitations and caveats\n\n- Like any automatic segmentation, the labels can contain errors. Check them and correct them with napari's Labels editing tools.\n- Slice-by-slice processing does not see 3D context. The linking and interpolation steps add consistency.\n\n---\n\nBananaSeg is an independent project. It is not affiliated with, sponsored by or endorsed by Google.\n\"Gemini\" and \"Nano Banana\" are trademarks of Google LLC.\n",
+    "description_content_type": "text/markdown",
+    "docs_url": null,
+    "download_url": null,
+    "downloads": {
+      "last_day": -1,
+      "last_month": -1,
+      "last_week": -1
+    },
+    "dynamic": [
+      "License-File"
+    ],
+    "home_page": null,
+    "keywords": null,
+    "license": null,
+    "license_expression": "BSD-3-Clause",
+    "license_files": [
+      "LICENSE"
+    ],
+    "maintainer": null,
+    "maintainer_email": null,
+    "name": "napari-bananaseg",
+    "package_url": "https://pypi.org/project/napari-bananaseg/",
+    "platform": null,
+    "project_url": "https://pypi.org/project/napari-bananaseg/",
+    "project_urls": {
+      "Bug Tracker": "https://github.com/neurobiology-ut/napari-bananaseg/issues",
+      "Source Code": "https://github.com/neurobiology-ut/napari-bananaseg"
+    },
+    "provides_extra": [
+      "testing"
+    ],
+    "release_url": "https://pypi.org/project/napari-bananaseg/0.1.0/",
+    "requires_dist": [
+      "numpy",
+      "scipy",
+      "pillow",
+      "qtpy",
+      "google-genai<4,>=3.9",
+      "keyring",
+      "tifffile",
+      "pytest; extra == \"testing\"",
+      "pytest-qt; extra == \"testing\"",
+      "pytest-timeout; extra == \"testing\"",
+      "napari[pyqt6]; extra == \"testing\""
+    ],
+    "requires_python": ">=3.10",
+    "summary": "BananaSeg: prompt-driven 2D/3D segmentation in napari, powered by Nano Banana 3",
+    "version": "0.1.0",
+    "yanked": false,
+    "yanked_reason": null
+  },
+  "last_serial": 45242372,
+  "ownership": {
+    "organization": null,
+    "roles": [
+      {
+        "role": "Owner",
+        "user": "hiroalchem"
+      }
+    ]
+  },
+  "releases": {
+    "0.1.0": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "d140e8981596b5d4a57cdf6836958a122a54e52f6afc6ae783c8f65c69e253a4"
+        },
+        "digests": {
+          "blake2b_256": "83d3d496b041976684b5e0e04135ebc8a153c40edae2a74539dbd65abf87b980",
+          "md5": "5fec0da2fbe984ef3c82a77644489603",
+          "sha256": "9e5548c00fb5ccaf91758139df91145d25155b1af66116c0c0f3a75df8210580"
+        },
+        "downloads": -1,
+        "filename": "napari_bananaseg-0.1.0-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "5fec0da2fbe984ef3c82a77644489603",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.10",
+        "size": 52373,
+        "upload_time": "2026-12-17T01:33:02",
+        "upload_time_iso_8601": "2026-12-17T01:33:02.522411Z",
+        "url": "https://files.pythonhosted.org/packages/83/d3/d496b041976684b5e0e04135ebc8a153c40edae2a74539dbd65abf87b980/napari_bananaseg-0.1.0-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "104f199b60e537951112626a712de23d29d72b1d3214ad7a41f3a58a713ac097",
+          "md5": "8f3642a48138dd090270342558d5ccfe",
+          "sha256": "81866d120c177e46a90b36469a41c60266b0e9358699338f18fe42e4ed30cd98"
+        },
+        "downloads": -1,
+        "filename": "napari_bananaseg-0.1.0.tar.gz",
+        "has_sig": false,
+        "md5_digest": "8f3642a48138dd090270342558d5ccfe",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.10",
+        "size": 63138,
+        "upload_time": "2026-12-17T01:33:03",
+        "upload_time_iso_8601": "2026-12-17T01:33:03.641186Z",
+        "url": "https://files.pythonhosted.org/packages/10/4f/199b60e537951112626a712de23d29d72b1d3214ad7a41f3a58a713ac097/napari_bananaseg-0.1.0.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ]
+  },
+  "urls": [
+    {
+      "comment_text": null,
+      "core-metadata": {
+        "sha256": "d140e8981596b5d4a57cdf6836958a122a54e52f6afc6ae783c8f65c69e253a4"
+      },
+      "digests": {
+        "blake2b_256": "83d3d496b041976684b5e0e04135ebc8a153c40edae2a74539dbd65abf87b980",
+        "md5": "5fec0da2fbe984ef3c82a77644489603",
+        "sha256": "9e5548c00fb5ccaf91758139df91145d25155b1af66116c0c0f3a75df8210580"
+      },
+      "downloads": -1,
+      "filename": "napari_bananaseg-0.1.0-py3-none-any.whl",
+      "has_sig": false,
+      "md5_digest": "5fec0da2fbe984ef3c82a77644489603",
+      "packagetype": "bdist_wheel",
+      "python_version": "py3",
+      "requires_python": ">=3.10",
+      "size": 52373,
+      "upload_time": "2026-12-17T01:33:02",
+      "upload_time_iso_8601": "2026-12-17T01:33:02.522411Z",
+      "url": "https://files.pythonhosted.org/packages/83/d3/d496b041976684b5e0e04135ebc8a153c40edae2a74539dbd65abf87b980/napari_bananaseg-0.1.0-py3-none-any.whl",
+      "yanked": false,
+      "yanked_reason": null
+    },
+    {
+      "comment_text": null,
+      "core-metadata": false,
+      "digests": {
+        "blake2b_256": "104f199b60e537951112626a712de23d29d72b1d3214ad7a41f3a58a713ac097",
+        "md5": "8f3642a48138dd090270342558d5ccfe",
+        "sha256": "81866d120c177e46a90b36469a41c60266b0e9358699338f18fe42e4ed30cd98"
+      },
+      "downloads": -1,
+      "filename": "napari_bananaseg-0.1.0.tar.gz",
+      "has_sig": false,
+      "md5_digest": "8f3642a48138dd090270342558d5ccfe",
+      "packagetype": "sdist",
+      "python_version": "source",
+      "requires_python": ">=3.10",
+      "size": 63138,
+      "upload_time": "2026-12-17T01:33:03",
+      "upload_time_iso_8601": "2026-12-17T01:33:03.641186Z",
+      "url": "https://files.pythonhosted.org/packages/10/4f/199b60e537951112626a712de23d29d72b1d3214ad7a41f3a58a713ac097/napari_bananaseg-0.1.0.tar.gz",
+      "yanked": false,
+      "yanked_reason": null
+    }
+  ],
+  "vulnerabilities": []
+}

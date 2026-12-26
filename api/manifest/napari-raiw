@@ -1,0 +1,79 @@
+{
+  "name": "napari-raiw",
+  "display_name": "RAIW image source",
+  "visibility": "public",
+  "icon": null,
+  "categories": [],
+  "schema_version": "0.2.1",
+  "on_activate": null,
+  "on_deactivate": null,
+  "contributions": {
+    "commands": [
+      {
+        "id": "napari-raiw.heatmap",
+        "title": "Inspect AI image source",
+        "python_name": "napari_raiw.widget:SourceWidget",
+        "short_title": null,
+        "category": null,
+        "icon": null,
+        "enablement": null
+      }
+    ],
+    "readers": null,
+    "writers": null,
+    "widgets": [
+      {
+        "command": "napari-raiw.heatmap",
+        "display_name": "AI source heatmap",
+        "autogenerate": false,
+        "default_dock_area": "right",
+        "tabify": false
+      }
+    ],
+    "sample_data": null,
+    "themes": null,
+    "menus": {},
+    "submenus": null,
+    "keybindings": null,
+    "configurations": {}
+  },
+  "package_metadata": {
+    "metadata_version": "2.4",
+    "name": "napari-raiw",
+    "version": "0.1.0",
+    "dynamic": [
+      "license-file"
+    ],
+    "platform": null,
+    "supported_platform": null,
+    "summary": "Explore local AI image source scores as a patch heatmap in napari",
+    "description": "# RAIW image source for napari\n\nInspect the spatial signal behind an AI image source classification. The plugin\nadds a translucent layer above the original and reports the model's source label\nand image-level synthetic score. An unknown label means the classifier abstained.\n\n## Install locally\n\nUse a Python 3.12 environment with napari and a Qt binding. For a fresh environment,\nrun these commands in the unpacked project directory.\n\n```sh\npython -m pip install PyQt6 .\nnpe2 validate napari-raiw\nnapari\n```\n\nOpen an image and select **Plugins > RAIW image source > AI source heatmap**\n(the single widget may appear directly in Plugins). Select one 2D uint8 grayscale,\nRGB or opaque RGBA layer and click **Analyze active image**. Select the source\nagain to repeat. Each run creates a new layer. Adjust its opacity or toggle\nvisibility to compare with the original. Leave contrast limits unchanged to\npreserve the legend. The plugin uses raw pixels, ignoring display adjustments.\n\n## Read the map\n\nPurple indicates a low patch score and yellow a high one. The grid has 24 × 24\ncells. Scores are local model responses, not calibrated probabilities of editing.\nTransparent areas have no score. The plugin reverses the padded resize and center\ncrop used by the pinned classifier. Very wide or tall images may lose coverage\nat both ends. Check this geometry before upgrading the classifier.\n\nThe map cannot locate precise edit boundaries, prove authorship or verify\nwatermarks. Scientific imagery can differ substantially from training images.\nTreat results as exploratory. The plugin makes a pixel snapshot and allocates\na full-size float overlay, so large images require additional memory.\n\n## Privacy and tests\n\nInference uses the public `raiw_source_classify.classify_source` API locally.\nNo image or result is uploaded. First use may fetch model weights. For offline\nuse, set `RAIW_SOURCE_CLASSIFY_WEIGHTS` to the absolute path of the\n[local v12 bundle](https://huggingface.co/wiltodelta/raiw-source-classify/tree/main)\n(`multi-provider-source-v12.npz`) before starting napari.\n\nAfter installing, run the tests against the installed package.\n\n```sh\npython -m pip install pytest\nQT_QPA_PLATFORM=offscreen python -B -m pytest -q\n```\n\nThe live test runs only with the weights variable set. It uses synthetic pixels.\nThe other tests cover input validation, spatial alignment and installed widget\ndiscovery with simulated inference.\n",
+    "description_content_type": "text/markdown",
+    "keywords": null,
+    "home_page": null,
+    "download_url": null,
+    "author": null,
+    "author_email": null,
+    "maintainer": null,
+    "maintainer_email": null,
+    "license": null,
+    "classifier": [
+      "Framework :: napari",
+      "Programming Language :: Python :: 3"
+    ],
+    "requires_dist": [
+      "napari>=0.6",
+      "numpy",
+      "Pillow",
+      "qtpy",
+      "raiw-source-classify==0.13.0"
+    ],
+    "requires_python": ">=3.11",
+    "requires_external": null,
+    "project_url": null,
+    "provides_extra": null,
+    "provides_dist": null,
+    "obsoletes_dist": null
+  },
+  "npe1_shim": false
+}

@@ -1,0 +1,93 @@
+{
+  "name": "myopari",
+  "display_name": "myopari",
+  "visibility": "public",
+  "icon": null,
+  "categories": [],
+  "schema_version": "0.3.0",
+  "on_activate": null,
+  "on_deactivate": null,
+  "contributions": {
+    "commands": [
+      {
+        "id": "myopari.make_segmentation_widget",
+        "title": "Image segmentation",
+        "python_name": "myopari._segmentation_widget:SegmentationWidget",
+        "short_title": null,
+        "category": null,
+        "icon": null,
+        "enablement": null
+      }
+    ],
+    "readers": null,
+    "writers": null,
+    "widgets": [
+      {
+        "command": "myopari.make_segmentation_widget",
+        "display_name": "myopari",
+        "autogenerate": false,
+        "default_dock_area": "right",
+        "tabify": false
+      }
+    ],
+    "sample_data": null,
+    "themes": null,
+    "menus": {},
+    "submenus": null,
+    "keybindings": null,
+    "configurations": {}
+  },
+  "package_metadata": {
+    "metadata_version": "2.4",
+    "name": "myopari",
+    "version": "1.0.8",
+    "dynamic": [
+      "license-file"
+    ],
+    "platform": null,
+    "supported_platform": null,
+    "summary": "User-Friendly AI Software for Automated Quantitative CMR Reporting on Low-Cost, Energy-Efficient Devices",
+    "description": "<p align=\"center\">\n  <img src=\"https://raw.githubusercontent.com/QBioImaging/myopari/main/images/myopari_logo.png\" alt=\"myopari logo\" width=\"220\">\n</p>\n\n<h1 align=\"center\">myopari</h1>\n\n<p align=\"center\">\n  <b>An Open-Source Edge AI Framework for Automated Quantitative Cardiac MRI Analysis</b><br>\n  <i>User-friendly AI software for automated quantitative CMR reporting on low-cost, energy-efficient devices</i>\n</p>\n\n<p align=\"center\">\n  <a href=\"https://github.com/QBioImaging/myopari/blob/main/LICENSE\"><img src=\"https://img.shields.io/pypi/l/myopari.svg?color=green\" alt=\"License MIT\"></a>\n  <a href=\"https://pypi.org/project/myopari\"><img src=\"https://img.shields.io/pypi/v/myopari.svg?color=green\" alt=\"PyPI\"></a>\n  <a href=\"https://python.org\"><img src=\"https://img.shields.io/pypi/pyversions/myopari.svg?color=green\" alt=\"Python Version\"></a>\n  <a href=\"https://napari-hub.org/plugins/myopari\"><img src=\"https://img.shields.io/endpoint?url=https://api.napari-hub.org/shields/myopari\" alt=\"napari hub\"></a>\n</p>\n\n<p align=\"center\">\n  <a href=\"#-introduction\">Introduction</a> ·\n  <a href=\"#-installation-guide-no-code--highly-recommended\">Install</a> ·\n  <a href=\"#-usage\">Usage</a> ·\n  <a href=\"#-authors\">Authors</a>\n</p>\n\n---\n\n## 💓 Introduction\n\nmyopari is a [napari](https://napari.org/) plugin for cardiac MRI segmentation and quantitative reporting, built to run on edge devices.\n\n- 🧠 Built-in NATA-Net ONNX models for CINE and LGE, running locally on a Raspberry Pi 5 (CPU), a Jetson Orin Nano (GPU or CPU), or a desktop (GPU or CPU)\n- 🧊 2D images, 3D volumes and 4D cine series\n- 📊 Volumes, ejection fraction, myocardial mass and AHA analysis in a PDF report, optionally rewritten by a local LLM\n- 🦀 Pre/post-processing in Rust: about 13 s instead of 30 s for a 30-phase CINE series on an NVIDIA RTX 4070 SUPER\n- 📥 Model weights are downloaded automatically on first use\n\n### 🎯 Model outputs\n\nNATA-Net is developed and evaluated in [minhnhattrinh312/NATA-Net](https://github.com/minhnhattrinh312/NATA-Net). The label values in the segmentation are:\n\n| Model (`NATA_NET_…`) | Labels |\n| --- | --- |\n| `CINE_SAX` | `1` LV · `2` myocardium · `3` RV |\n| `CINE_2CH` | `1` LV · `2` myocardium |\n| `CINE_4CH` | `1` LV · `2` myocardium · `3` RV · `4` right atrium · `5` left atrium |\n| `LGE_SAX` | `1` LV · `2` + `3` myocardium (`3` scar) · `4` RV |\n| `LGE_2CH` | `1` LV · `2` + `3` myocardium (`3` scar) |\n| `LGE_4CH` | `1` LV · `2` + `3` myocardium (`3` scar) · `4` RV |\n| `LGE_RAS` | `1` right atrium |\n| `LGE_SAX_INFARCT` | `1` cavity · `2` + `3` + `4` myocardium (`3` + `4` infarction, `4` no reflow) |\n\n## 🚀 Usage\n\n1. Start napari and open `Plugins → myopari → myopari`.\n2. Load a cardiac MRI image and pick it with **Select image layer**.\n3. Select the edge device and the model; optionally **Myocardium only**.\n4. Click **Segment**. The result is a new labels layer, `segmentation_<image>_<count>`.\n\nOn a single 2D slice, small structures (200 voxels or fewer) are removed, so some can be missing compared with segmenting the whole 3D volume.\n\n### 📝 Create a report\n\nAfter segmentation, click **Create report (PDF)**. Before that you can add patient information files (`.cfg`, `.txt`, `.md`), and tick **Use LLM for report** (LLM text replaces the results tables) or **Use LLM for AHA interpretation** (needs more memory; downloads ~1 GB more on first use).\n\nThe report shows the middle slice with its segmentation, LV and RV tables (volumes, mass and, for 4D series, ejection fraction) and, for CINE SAX with at least 4 slices, AHA 17-segment polar maps.\n\n**CINE + LGE:** segment both short-axis series of one patient in the same session, and the report combines them, adding the scar or infarction volume from the LGE. It uses the latest segmentation of each.\n\n## 🧩 Installation Guide (No Code — Highly Recommended)\n\nDownload **one file** and run it. No terminal commands or programming; you need internet and possibly the administrator password.\n\n1. Download the file for your system (right-click the link → *Save link as…*):\n   - 🪟 **Windows** (10/11, 64-bit): [myopari_launcher.bat](https://raw.githubusercontent.com/QBioImaging/myopari/main/myopari_launcher.bat)\n   - 🐧 **Linux** (Ubuntu, Raspberry Pi OS, Jetson): [myopari_launcher.sh](https://raw.githubusercontent.com/QBioImaging/myopari/main/myopari_launcher.sh)\n2. Run it:\n   - **Windows:** double-click. If you see *Windows protected your PC*, press **More info → Run anyway**, then **Yes** when asked for permission.\n   - **Linux:** in *Files*, right-click the file → **Properties** → switch on **Executable as Program** (Ubuntu 22.04: **Permissions** → **Allow executing file as program**). Then right-click → **Run as a Program**.\n   - **Raspberry Pi OS:** right-click the file → **Properties** → **Permissions** → allow executing it. Then double-click → **Execute in Terminal**.\n3. The first run downloads several GB. napari opens with myopari; keep the text window open while you use it. ✅\n\nNext time, run the same file. To update or reinstall, delete the `myopari` folder in your user folder first.\n\n### 🔌 ARM boards\n\n| Board | System | Runs on |\n| --- | --- | --- |\n| Raspberry Pi 5 | Raspberry Pi OS (64-bit) Bookworm or Trixie | ✅ CPU |\n| Jetson Orin Nano | JetPack 6.1 or 6.2 | ✅ GPU |\n| Jetson Orin Nano | JetPack 5 or 6.0 | ✅ CPU |\n| Jetson Nano (first generation) | JetPack 4 | ❌ system too old |\n\nFor the Jetson GPU, the launcher uses Python 3.10 and installs only the `onnxruntime-gpu` wheel of the [Jetson AI Lab](https://pypi.jetson-ai-lab.io/jp6/cu128). The wheel needs CUDA and cuDNN: if the system has none, the launcher installs CUDA 12.8 and cuDNN 9.8 from NVIDIA (about 1 GB), the versions [jetson-containers](https://github.com/dusty-nv/jetson-containers) uses with it. If the GPU cannot be used, the window says so and myopari runs on the CPU; to try again, delete the `myopari` folder and run the launcher.\n\nWith the command line instead, on such a Jetson with CUDA and cuDNN installed: create the environment with Python 3.10, install `\"napari[pyside6]\"` (without `optional`), follow the steps below, then:\n\n```bash\nuv pip uninstall onnxruntime\nuv pip install --no-deps \"onnxruntime-gpu==1.24.0\" \\\n    --index-url https://pypi.jetson-ai-lab.io/jp6/cu128/+simple/\nexport LD_LIBRARY_PATH=/usr/local/cuda-12.8/compat   # only with CUDA 12.8\n```\n\n## ⌨️ Installation Guide (Command Line)\n\nInstall [uv](https://docs.astral.sh/uv/getting-started/installation/), then (Windows PowerShell: each command on one line, without `\\`):\n\n```bash\nuv venv --python 3.13 myopari-env\nsource myopari-env/bin/activate      # Windows: myopari-env\\Scripts\\activate\nuv pip install \"napari[pyside6,optional]\"\n\n# llama-cpp-python: cpu, or your CUDA tag such as cu121, cu124 or cu130\nuv pip install \"llama-cpp-python==0.3.36\" --only-binary llama-cpp-python \\\n    --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu\n\n# myopari from PyPI, and its Rust kernels from GitHub\nuv pip install \"myopari>=1.0.8\"\nuv pip install --no-index --no-deps \"myopari-core==0.2.0\" \\\n    --find-links https://github.com/QBioImaging/myopari/releases/download/core-v0.2.0/index.html\n\nnapari\n```\n\n### 🦀 Rust kernels\n\n`myopari-core`, installed by the launcher and by the commands above, runs the pre/post-processing faster and gives the results of the Python code (on ARM boards the bias correction differs very slightly). `MYOPARI_NO_RUST=1` switches it off. To build it from a clone, see [rust/myopari-core](https://github.com/QBioImaging/myopari/tree/main/rust/myopari-core).\n\n## 🛠️ Troubleshooting\n\n- **GPU not used:** update the NVIDIA driver; no separate CUDA install is needed on x86-64 computers. Without a CUDA GPU myopari runs on the CPU. On ARM boards see [ARM boards](#-arm-boards).\n- **Weights download fails:** check the internet connection and click **Segment** again. Offline: download [`NATA-Net_onnx.zip`](https://github.com/QBioImaging/myopari/releases/download/v1.0.2/NATA-Net_onnx.zip) (~66 MB) elsewhere, copy its `.onnx` files to a folder and set `MYOPARI_WEIGHTS_DIR` to it.\n- **LLM report fails:** reinstall (launcher: delete the `myopari` folder and run it again) and check the internet connection for the first model download, or untick **Use LLM for report**.\n- **Plugin missing:** restart napari and check it under `Plugins → Install/Uninstall Plugins`.\n\n## 🧪 Development\n\n```bash\ngit clone https://github.com/QBioImaging/myopari.git\ncd myopari\npython -m venv .venv && source .venv/bin/activate\npython -m pip install -e .\npre-commit install            # Black, isort, Flake8 and napari plugin checks\npython -m pytest tests        # Rust parity tests are skipped without myopari-core\npython plugin_test.py         # opens napari with the widget\n```\n\nSample de-identified images are in `data/`: `git clone` downloads them, the ZIP download and the launcher do not. Use only de-identified data, and commit generated reports only as intentional examples.\n\nGitHub Actions runs the tests on x86-64, and installs myopari with the launcher and segments a series on the Raspberry Pi 5 and Jetson Orin Nano operating systems (ARM64 containers, not the boards themselves).\n\n**Release new Rust wheels:** raise `version` in `rust/myopari-core/Cargo.toml` (and in the command above), commit, push, then push the tag `core-v<version>`. GitHub Actions publishes the wheels that the launchers download.\n\n## 👥 Authors\n\n<p>\n  <img src=\"https://raw.githubusercontent.com/QBioImaging/myopari/main/src/myopari/Resources/qbi_logo.png\" alt=\"Quantitative Bio-imaging Lab\" width=\"120\">\n</p>\n\n- **Minh Nhat Trinh** — Quantitative Bio-imaging Lab, CCMAR/CIMAR-LA, Universidade do Algarve, Faro, Portugal\n- **Teresa M Correia** — Quantitative Bio-imaging Lab, CCMAR/CIMAR-LA, Universidade do Algarve, Faro, Portugal, and School of Biomedical Engineering and Imaging Sciences, King's College London, UK\n\n## 📜 License\n\nmyopari is open-source software licensed under the [MIT License](https://github.com/QBioImaging/myopari/blob/main/LICENSE).\n",
+    "description_content_type": "text/markdown",
+    "keywords": null,
+    "home_page": null,
+    "download_url": null,
+    "author": "Minh Nhat Trinh, Teresa M Correia",
+    "author_email": null,
+    "maintainer": null,
+    "maintainer_email": null,
+    "license": "MIT",
+    "classifier": [
+      "Development Status :: 2 - Pre-Alpha",
+      "Framework :: napari",
+      "Intended Audience :: Developers",
+      "License :: OSI Approved :: MIT License",
+      "Operating System :: OS Independent",
+      "Programming Language :: Python",
+      "Programming Language :: Python :: 3",
+      "Programming Language :: Python :: 3.9",
+      "Programming Language :: Python :: 3.10",
+      "Programming Language :: Python :: 3.11",
+      "Programming Language :: Python :: 3.12",
+      "Programming Language :: Python :: 3.13",
+      "Topic :: Scientific/Engineering :: Image Processing"
+    ],
+    "requires_dist": [
+      "napari",
+      "scikit-image",
+      "onnxruntime-gpu[cuda,cudnn]; platform_machine == \"x86_64\" or platform_machine == \"AMD64\"",
+      "onnxruntime; platform_machine != \"x86_64\" and platform_machine != \"AMD64\"",
+      "huggingface-hub",
+      "platformdirs",
+      "napari-itk-io",
+      "SimpleITK"
+    ],
+    "requires_python": ">=3.9",
+    "requires_external": null,
+    "project_url": null,
+    "provides_extra": null,
+    "provides_dist": null,
+    "obsoletes_dist": null
+  },
+  "npe1_shim": false
+}
