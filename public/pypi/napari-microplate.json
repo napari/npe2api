@@ -13,7 +13,7 @@
       "Programming Language :: Python :: 3.9",
       "Topic :: Scientific/Engineering :: Image Recognition"
     ],
-    "description": "# napari-microplate\n\n[![PyPI](https://img.shields.io/pypi/v/napari-microplate.svg)](https://pypi.org/project/napari-microplate)\n[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)\n[![napari hub](https://img.shields.io/badge/napari-plugin-microplate-green.svg)](https://napari-hub.org)\n\nA [napari](https://napari.org) plugin for end-to-end analysis of microbiology\n**microplate images**: align the plate, detect every well, and classify each\nwell as **Growth / NoGrowth / NoAgar**.\n\nThe plugin runs a three-stage pipeline directly in the napari viewer and\nrenders the result as overlay layers you can inspect interactively.\n\n```\nraw microplate image\n   \u2502\n   \u251c\u2500\u2500\u25ba Stage 1 \u2014 Align plate       (EfficientNet-B3 corner regression, grayscale)\n   \u2502       4-corner detection \u2192 perspective warp \u2192 canonical plate\n   \u251c\u2500\u2500\u25ba Stage 2 \u2014 Detect wells      (YOLOv8n, single-channel grayscale, ch=1)\n   \u2502       bounding box per well\n   \u2514\u2500\u2500\u25ba Stage 3 \u2014 Classify wells    (Random Forest)\n           Growth / NoGrowth / NoAgar\n```\n\n## Installation\n\n```bash\npip install napari-microplate\n```\n\nThis installs the plugin and all its pure-Python dependencies, **including\nPyTorch (CPU build)**. On first run the model weights (~700 MB total) are\ndownloaded automatically from the HuggingFace Hub and cached under\n`~/.cache/napari_microplate/`.\n\n### GPU acceleration (optional, recommended)\n\nThe CPU PyTorch build works but Stage 1 + Stage 2 are noticeably faster on GPU.\nTo use a CUDA GPU, install a CUDA-enabled PyTorch **before** or **after** the\nplugin:\n\n```bash\npip install torch torchvision --index-url https://download.pytorch.org/whl/cu126\n```\n\nThe plugin auto-detects CUDA via `torch.cuda.is_available()`.\n\n> \ud83d\udcd6 **Step-by-step guide with screenshots:** see [USAGE.md](USAGE.md).\n\n## Usage\n\n1. Launch napari:\n\n   ```bash\n   napari\n   ```\n\n2. Open a raw microplate image (`File \u2192 Open file(s)` or drag-and-drop).\n\n3. Start the plugin: **`Plugins \u2192 Microplate Pipeline`**.\n\n4. In the dock widget:\n   - select one or more **Image layers** holding your microplate images\n     (Ctrl/Shift-click to select several \u2192 batch mode),\n   - (optional) tick **Save PNG** and choose a **Save dir**,\n   - click **Run Pipeline**.\n\nThe pipeline runs in a background thread \u2014 stage-by-stage logs stream into the\n**Logs** panel (and the terminal) while the viewer stays responsive.\n\nFor each image, two layers are added and every other layer is hidden:\n\n| Layer | Type | Content |\n|-------|------|---------|\n| `aligned_plate` | Image (RGB) | Plate after Stage 1 perspective warp, in original colors when the input has color (grayscale inputs stay gray) |\n| `wells` | Shapes (rectangles) | One rectangle per well \u2014 **border** colored by predicted class, with the classification confidence score rendered on each well |\n\nWell counts (`Growth / NoGrowth / NoAgar`) are shown in the log panel and in\nthe napari status bar.\n\n**Batch mode.** When you select multiple image layers, each image is processed\nin turn and its result layers are named after the source layer:\n`aligned_plate (<layer>)` and `wells (<layer>)`. After the batch only the last\nimage's pair stays visible \u2014 toggle the other pairs back on in the layer list.\nIf **Save PNG** is ticked, one annotated PNG per image is written as\n`pipeline_<layer>.png`.\n\n## Configuration\n\n| Environment variable | Purpose | Default |\n|----------------------|---------|---------|\n| `MICROPLATE_HF_REPO` | HuggingFace repo id for the weights | `tiendoan/napari-microplate-weights` |\n| `MICROPLATE_WEIGHTS_DIR` | Local folder of pre-downloaded weights (skip download) | *unset* |\n| `MICROPLATE_STAGE1_WEIGHTS` / `MICROPLATE_STAGE2_WEIGHTS` / `MICROPLATE_STAGE3_WEIGHTS` | Direct path to a single stage's weight file \u2014 overrides everything else (test a new model without touching the cache) | *unset* |\n\nTo run fully offline, download the three weight files into a folder and set\n`MICROPLATE_WEIGHTS_DIR` to that folder:\n\n```\n$MICROPLATE_WEIGHTS_DIR/\n  stage1_efficientnet_b3.pt\n  stage2_yolov8n_well.pt\n  stage3_random_forest.joblib\n```\n\n## Programmatic use (without the GUI)\n\n```python\nfrom napari_microplate._pipeline import MicroplatePipeline\n\npipe = MicroplatePipeline()          # loads weights lazily on first run\nresult = pipe.run(\"plate.png\")       # path to a raw microplate image\n\nprint(result[\"boxes\"])               # [(x1,y1,x2,y2,conf), ...]\nprint(result[\"classes\"])             # [0, 1, 2, ...]  (0=Growth,1=NoGrowth,2=NoAgar)\nprint(result[\"confs\"])               # classification confidence per well\n```\n\nTo get the aligned plate in original colors, pass the BGR image alongside the\ngrayscale one:\n\n```python\nbgr = cv2.imread(\"plate.png\", cv2.IMREAD_COLOR)\ngray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)\nresult = pipe.run_array(gray, img_color=bgr, log=print)\ncv2.imwrite(\"aligned_color.png\", result[\"plate_color\"])\n```\n\n## License\n\nCopyright (C) 2026 Tien Doan. Distributed under the\n**GNU Affero General Public License v3.0 or later (AGPL-3.0+)** \u2014 see\n[LICENSE](LICENSE).\n\nThis package vendors a modified copy of [Ultralytics 8.3.2](https://github.com/ultralytics/ultralytics)\n(AGPL-3.0) under `napari_microplate/_vendor/` to support single-channel\ngrayscale well detection. See [NOTICE](NOTICE) for details.\n\n## Citation\n\nIf you use this plugin in published research, please cite the accompanying paper\n(see `paper/` in the source repository).\n",
+    "description": "# napari-microplate\n\n[![PyPI](https://img.shields.io/pypi/v/napari-microplate.svg)](https://pypi.org/project/napari-microplate)\n[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)\n[![napari hub](https://img.shields.io/endpoint?url=https://api.napari-hub.org/shields/napari-microplate)](https://napari-hub.org/plugins/napari-microplate)\n\nA [napari](https://napari.org) plugin for end-to-end analysis of microbiology\n**microplate images**: align the plate, detect every well, and classify each\nwell as **Growth / NoGrowth / NoAgar**.\n\nThe plugin runs a three-stage pipeline directly in the napari viewer and\nrenders the result as overlay layers you can inspect interactively.\n\n```\nraw microplate image (any camera, any resolution, landscape or portrait)\n   \u2502\n   \u251c\u2500\u2500\u25ba Stage 1 \u2014 Align plate       (EfficientNet-B3 corner regression, grayscale)\n   \u2502       4-corner detection \u2192 perspective warp \u2192 canonical plate\n   \u251c\u2500\u2500\u25ba Stage 2 \u2014 Detect wells      (YOLOv8n, single-channel grayscale, ch=1)\n   \u2502       YOLO boxes \u2192 completed into the full 16\u00d724 lattice \u2192 always 384 wells (A1..P24)\n   \u2514\u2500\u2500\u25ba Stage 3 \u2014 Classify wells    (CNN on 64\u00d764 well crops)\n           Growth / NoGrowth / NoAgar + confidence\n```\n\nAll three models are ONNX files run with onnxruntime \u2014 the same models and the\nsame pre/post-processing as the acam_asialab Python evaluation and the\nmobile app, so the plugin returns the same result on the same image.\n\nDark or low-contrast photos are handled automatically:\n- Stage 2 re-runs YOLO on a contrast-stretched copy when too many wells are missed;\n- Stage 3 brightens the whole plate by one gain (from the median well brightness) when\n  it is darker than the training photos. Normal photos are left untouched.\n\nBoth are reported in the log and in the result (`contrast_boosted`, `brightness_gain`).\n\n## Installation\n\n```bash\npip install napari-microplate\n```\n\nThis installs the plugin and its dependencies (napari, OpenCV, onnxruntime \u2014\n**no PyTorch needed**). On first run the model bundle (~60 MB) is downloaded\nautomatically from the HuggingFace Hub and cached under\n`~/.cache/napari_microplate/bundle/`. Inference runs on the CPU (a few seconds\nper plate).\n\n> \ud83d\udcd6 **Step-by-step guide with screenshots:** see [USAGE.md](USAGE.md).\n\n## Usage\n\n1. Launch napari:\n\n   ```bash\n   napari\n   ```\n\n2. Open a raw microplate image (`File \u2192 Open file(s)` or drag-and-drop).\n\n3. Start the plugin: **`Plugins \u2192 Microplate Pipeline`**.\n\n4. In the dock widget:\n   - select one or more **Image layers** holding your microplate images\n     (Ctrl/Shift-click to select several \u2192 batch mode),\n   - (optional) tick **Save PNG** and choose a **Save dir**,\n   - (optional) pick a **Plate rotation** (0\u00b0 / 90\u00b0 / 180\u00b0 / 270\u00b0 clockwise),\n   - click **Run Pipeline**.\n\n**Plate rotation.** If well A1 is not at the top-left of `aligned_plate`, click\n**Rotate 90\u00b0**: the plate turns a quarter clockwise and the selected layers are\nre-run, reusing the plate corners of their last run (Stage 1 is skipped). The\nturn is done inside the perspective warp, as the mobile app's \"Rotate 90\u00b0\", so\nthere is still a single interpolation and wells stay in A1..P24 order of the\nrotated plate.\n\nThe pipeline runs in a background thread \u2014 stage-by-stage logs stream into the\n**Logs** panel (and the terminal) while the viewer stays responsive.\n\nFor each image, two layers are added and every other layer is hidden:\n\n| Layer | Type | Content |\n|-------|------|---------|\n| `aligned_plate` | Image (RGB) | Plate after Stage 1 perspective warp, in original colors when the input has color (grayscale inputs stay gray) |\n| `wells` | Shapes (rectangles) | One rectangle per well \u2014 **border** colored by predicted class, with the classification confidence score rendered on each well |\n\nWell counts (`Growth / NoGrowth / NoAgar`) are shown in the log panel and in\nthe napari status bar.\n\n**Batch mode.** When you select multiple image layers, each image is processed\nin turn and its result layers are named after the source layer:\n`aligned_plate (<layer>)` and `wells (<layer>)`. After the batch only the last\nimage's pair stays visible \u2014 toggle the other pairs back on in the layer list.\nIf **Save PNG** is ticked, one annotated PNG per image is written as\n`pipeline_<layer>.png`.\n\n## Configuration\n\n| Environment variable | Purpose | Default |\n|----------------------|---------|---------|\n| `MICROPLATE_HF_REPO` | HuggingFace repo id for the weights | `tiendoan/napari-microplate-weights` |\n| `MICROPLATE_WEIGHTS_DIR` | Local folder holding the model bundle (skip download) \u2014 e.g. acam_asialab `weights/release/` to test newly exported models | *unset* |\n\nTo run fully offline, put the bundle files into a folder and set\n`MICROPLATE_WEIGHTS_DIR` to that folder:\n\n```\n$MICROPLATE_WEIGHTS_DIR/\n  stage1_corners.onnx\n  stage2_wells.onnx\n  stage3_classifier.onnx\n  stage3_meta.json\n  grid_template.json\n```\n\n### Updating the models\n\nThe bundle is exported by acam_asialab `pipelines/40_export_models.py` into\n`weights/release/`. To ship new models:\n\n```bash\npython scripts/sync_acam.py                              # re-vendor acam if its code changed\npython scripts/upload_weights_to_hf.py --version v2.0.1  # upload bundle + bump VERSION\n```\n\nUsers' caches refresh automatically when the HF `VERSION` changes.\n\n## Programmatic use (without the GUI)\n\n```python\nfrom napari_microplate._pipeline import MicroplatePipeline\n\npipe = MicroplatePipeline()          # loads weights lazily on first run\nresult = pipe.run(\"plate.png\")       # path to a raw microplate image\n# pipe.run(\"plate.png\", rotation=1)  # plate turned 90\u00b0 clockwise (0\u20133 quarter turns)\n\nprint(result[\"boxes\"])               # 384 \u00d7 (x1,y1,x2,y2,yolo_conf), A1..P24 row-major\nprint(result[\"classes\"])             # [0, 1, 2, ...]  (0=Growth,1=NoGrowth,2=NoAgar)\nprint(result[\"confs\"])               # classification confidence per well\nprint(result[\"interpolated\"])        # True = well filled from the grid (YOLO missed it)\nprint(result[\"warnings\"])            # QC codes, e.g. [\"low_resolution\"]\nprint(result[\"brightness_gain\"])     # 1.0 = normal photo; > 1 = dark plate brightened before Stage 3\n```\n\nTo get the aligned plate in original colors, pass the BGR image alongside the\ngrayscale one:\n\n```python\nbgr = cv2.imread(\"plate.png\", cv2.IMREAD_COLOR)\ngray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)\nresult = pipe.run_array(gray, img_color=bgr, log=print)\ncv2.imwrite(\"aligned_color.png\", result[\"plate_color\"])\n```\n\n## License\n\nCopyright (C) 2026 Tien Doan. Distributed under the\n**GNU Affero General Public License v3.0 or later (AGPL-3.0+)** \u2014 see\n[LICENSE](LICENSE).\n\nThis package vendors the inference modules of the acam library under\n`napari_microplate/_vendor/acam/` (synced by `scripts/sync_acam.py`). The\nStage 2 model was trained with a modified Ultralytics fork (AGPL-3.0). See\n[NOTICE](NOTICE) for details.\n\n## Citation\n\nIf you use this plugin in published research, please cite the accompanying paper\n(see `paper/` in the source repository).\n",
     "description_content_type": "text/markdown",
     "docs_url": null,
     "download_url": null,
@@ -26,7 +26,7 @@
       "License-File"
     ],
     "home_page": null,
-    "keywords": "napari, microplate, YOLO, EfficientNet, biology, image-analysis",
+    "keywords": "napari, microplate, YOLO, EfficientNet, ONNX, biology, image-analysis",
     "license": null,
     "license_expression": "AGPL-3.0-or-later",
     "license_files": [
@@ -44,34 +44,22 @@
       "Repository": "https://github.com/TienDoan274/napari-microplate"
     },
     "provides_extra": null,
-    "release_url": "https://pypi.org/project/napari-microplate/0.2.0/",
+    "release_url": "https://pypi.org/project/napari-microplate/0.3.1/",
     "requires_dist": [
       "napari[pyqt6]>=0.4.18",
       "magicgui>=0.7",
       "huggingface_hub>=0.20",
       "numpy",
-      "opencv-python",
-      "matplotlib",
-      "tqdm",
-      "Pillow",
-      "PyYAML",
-      "requests",
-      "psutil",
-      "scipy",
-      "shapely",
-      "torch",
-      "torchvision",
-      "timm",
-      "joblib",
-      "scikit-learn"
+      "opencv-python>=4.5",
+      "onnxruntime>=1.16"
     ],
     "requires_python": ">=3.9",
     "summary": "napari plugin \u2014 full microplate image pipeline (align plate \u2192 detect wells \u2192 classify wells)",
-    "version": "0.2.0",
+    "version": "0.3.1",
     "yanked": false,
     "yanked_reason": null
   },
-  "last_serial": 40568642,
+  "last_serial": 45159541,
   "ownership": {
     "organization": null,
     "roles": [
@@ -465,30 +453,78 @@
         "yanked": false,
         "yanked_reason": null
       }
+    ],
+    "0.3.1": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "ef0ca5daaed1a4a2fcef44f2b4d26080e3dda6a2bf4db703cfa40c68291a532f"
+        },
+        "digests": {
+          "blake2b_256": "c37c650bbabd9cec5af25432fccd2ae18601022a186e9cb83f42f4ef3560297c",
+          "md5": "7a0ccb2dd464d0126428bb425a47d2e2",
+          "sha256": "34bf2782cb45662712241934e6bce14c0f84a0155036fa88975bf230289845e5"
+        },
+        "downloads": -1,
+        "filename": "napari_microplate-0.3.1-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "7a0ccb2dd464d0126428bb425a47d2e2",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 57279,
+        "upload_time": "2026-12-15T15:49:57",
+        "upload_time_iso_8601": "2026-12-15T15:49:57.221354Z",
+        "url": "https://files.pythonhosted.org/packages/c3/7c/650bbabd9cec5af25432fccd2ae18601022a186e9cb83f42f4ef3560297c/napari_microplate-0.3.1-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "eebdc6b80887de55d8b01a69795e6a3f992d77d6e77ef1ca18e871e017411567",
+          "md5": "a75c621a38388d9cf109920b811439ab",
+          "sha256": "44cfd3ddb6b4b4bd42fd6ecfa89d7a2cc2c9016a1e0b2d36173c89a44c4fd720"
+        },
+        "downloads": -1,
+        "filename": "napari_microplate-0.3.1.tar.gz",
+        "has_sig": false,
+        "md5_digest": "a75c621a38388d9cf109920b811439ab",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 54425,
+        "upload_time": "2026-12-15T15:49:58",
+        "upload_time_iso_8601": "2026-12-15T15:49:58.266635Z",
+        "url": "https://files.pythonhosted.org/packages/ee/bd/c6b80887de55d8b01a69795e6a3f992d77d6e77ef1ca18e871e017411567/napari_microplate-0.3.1.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
     ]
   },
   "urls": [
     {
       "comment_text": null,
       "core-metadata": {
-        "sha256": "ca8093772819281c01f67eb175a96529a85ba5410beb071e8a87c98444bc104b"
+        "sha256": "ef0ca5daaed1a4a2fcef44f2b4d26080e3dda6a2bf4db703cfa40c68291a532f"
       },
       "digests": {
-        "blake2b_256": "7eb5d51195da8118fbf807f793f791e77560aeb050ca70b4dbc181b37470d490",
-        "md5": "70a84b9239c2cb9e6c1f352111c9779e",
-        "sha256": "41b1c973e363d74b9abfbee4eb57731c58f496c04377acf1215ce937d9f5323a"
+        "blake2b_256": "c37c650bbabd9cec5af25432fccd2ae18601022a186e9cb83f42f4ef3560297c",
+        "md5": "7a0ccb2dd464d0126428bb425a47d2e2",
+        "sha256": "34bf2782cb45662712241934e6bce14c0f84a0155036fa88975bf230289845e5"
       },
       "downloads": -1,
-      "filename": "napari_microplate-0.2.0-py3-none-any.whl",
+      "filename": "napari_microplate-0.3.1-py3-none-any.whl",
       "has_sig": false,
-      "md5_digest": "70a84b9239c2cb9e6c1f352111c9779e",
+      "md5_digest": "7a0ccb2dd464d0126428bb425a47d2e2",
       "packagetype": "bdist_wheel",
       "python_version": "py3",
       "requires_python": ">=3.9",
-      "size": 694107,
-      "upload_time": "2026-08-31T10:37:55",
-      "upload_time_iso_8601": "2026-08-31T10:37:55.744166Z",
-      "url": "https://files.pythonhosted.org/packages/7e/b5/d51195da8118fbf807f793f791e77560aeb050ca70b4dbc181b37470d490/napari_microplate-0.2.0-py3-none-any.whl",
+      "size": 57279,
+      "upload_time": "2026-12-15T15:49:57",
+      "upload_time_iso_8601": "2026-12-15T15:49:57.221354Z",
+      "url": "https://files.pythonhosted.org/packages/c3/7c/650bbabd9cec5af25432fccd2ae18601022a186e9cb83f42f4ef3560297c/napari_microplate-0.3.1-py3-none-any.whl",
       "yanked": false,
       "yanked_reason": null
     },
@@ -496,21 +532,21 @@
       "comment_text": null,
       "core-metadata": false,
       "digests": {
-        "blake2b_256": "d66493dd39d0893377cced49b14f7e0f2b2c4ed503c00071487ebb4f03d3c06d",
-        "md5": "caffe0b659e53a6f69e356ea59c8bb6b",
-        "sha256": "e71dd9aec4aeae1adbea902603dea658186b25d2aadb18977b08a8382662d3b8"
+        "blake2b_256": "eebdc6b80887de55d8b01a69795e6a3f992d77d6e77ef1ca18e871e017411567",
+        "md5": "a75c621a38388d9cf109920b811439ab",
+        "sha256": "44cfd3ddb6b4b4bd42fd6ecfa89d7a2cc2c9016a1e0b2d36173c89a44c4fd720"
       },
       "downloads": -1,
-      "filename": "napari_microplate-0.2.0.tar.gz",
+      "filename": "napari_microplate-0.3.1.tar.gz",
       "has_sig": false,
-      "md5_digest": "caffe0b659e53a6f69e356ea59c8bb6b",
+      "md5_digest": "a75c621a38388d9cf109920b811439ab",
       "packagetype": "sdist",
       "python_version": "source",
       "requires_python": ">=3.9",
-      "size": 551629,
-      "upload_time": "2026-08-31T10:37:57",
-      "upload_time_iso_8601": "2026-08-31T10:37:57.500620Z",
-      "url": "https://files.pythonhosted.org/packages/d6/64/93dd39d0893377cced49b14f7e0f2b2c4ed503c00071487ebb4f03d3c06d/napari_microplate-0.2.0.tar.gz",
+      "size": 54425,
+      "upload_time": "2026-12-15T15:49:58",
+      "upload_time_iso_8601": "2026-12-15T15:49:58.266635Z",
+      "url": "https://files.pythonhosted.org/packages/ee/bd/c6b80887de55d8b01a69795e6a3f992d77d6e77ef1ca18e871e017411567/napari_microplate-0.3.1.tar.gz",
       "yanked": false,
       "yanked_reason": null
     }
