@@ -6,34 +6,40 @@
     "classifiers": [
       "Development Status :: 4 - Beta",
       "Framework :: napari",
-      "Intended Audience :: Developers",
+      "Intended Audience :: Science/Research",
       "License :: OSI Approved :: Apache Software License",
       "Operating System :: OS Independent",
       "Programming Language :: Python",
       "Programming Language :: Python :: 3",
       "Programming Language :: Python :: 3 :: Only",
       "Programming Language :: Python :: 3.10",
-      "Programming Language :: Python :: 3.8",
-      "Programming Language :: Python :: 3.9",
-      "Topic :: Software Development :: Testing"
+      "Programming Language :: Python :: 3.11",
+      "Programming Language :: Python :: 3.12",
+      "Programming Language :: Python :: 3.13",
+      "Programming Language :: Python :: 3.14",
+      "Topic :: Scientific/Engineering :: Image Processing"
     ],
-    "description": "# napari-pystackreg\n\n[![License](https://img.shields.io/pypi/l/napari-pystackreg.svg?color=green)](https://github.com/glichtner/napari-pystackreg/raw/main/LICENSE)\n[![PyPI](https://img.shields.io/pypi/v/napari-pystackreg.svg?color=green)](https://pypi.org/project/napari-pystackreg)\n[![Python Version](https://img.shields.io/pypi/pyversions/napari-pystackreg.svg?color=green)](https://python.org)\n[![tests](https://github.com/glichtner/napari-pystackreg/workflows/tests/badge.svg)](https://github.com/glichtner/napari-pystackreg/actions)\n[![codecov](https://codecov.io/gh/glichtner/napari-pystackreg/branch/main/graph/badge.svg)](https://codecov.io/gh/glichtner/napari-pystackreg)\n[![napari hub](https://img.shields.io/endpoint?url=https://api.napari-hub.org/shields/napari-pystackreg)](https://napari-hub.org/plugins/napari-pystackreg)\n\nRobust image registration for napari.\n\n## Summary\nnapari-pystackreg offers the image registration capabilities of the python package\n[pystackreg](https://github.com/glichtner/pystackreg) for napari.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/napari-pystackreg.gif)\n\n## Description\n\npyStackReg is used to align (register) one or more images to a common reference image, as is required usually in\ntime-resolved fluorescence or wide-field microscopy.\nIt is directly ported from the source code of the ImageJ plugin ``TurboReg`` and provides additionally the\nfunctionality of the ImageJ plugin ``StackReg``, both of which were written by Philippe Thevenaz/EPFL\n(available at http://bigwww.epfl.ch/thevenaz/turboreg/).\n\npyStackReg provides the following five types of distortion:\n\n- Translation\n- Rigid body (translation + rotation)\n- Scaled rotation (translation + rotation + scaling)\n- Affine (translation + rotation + scaling + shearing)\n- Bilinear (non-linear transformation; does not preserve straight lines)\n\npyStackReg supports the full functionality of StackReg plus some additional options, e.g., using different reference\nimages and having access to the actual transformation matrices (please see the examples below). Note that pyStackReg\nuses the high quality (i.e. high accuracy) mode of TurboReg that uses cubic spline interpolation for transformation.\n\nPlease note: The bilinear transformation cannot be propagated, as a combination of bilinear transformations does not\ngenerally result in a bilinear transformation. Therefore, stack registration/transform functions won't work with\nbilinear transformation when using \"previous\" image as reference image. You can either use another reference (\n\"first\" or \"mean\" for first or mean image, respectively), or try to register/transform each image of the stack\nseparately to its respective previous image (and use the already transformed previous image as reference for the\nnext image).\n\n## Installation\n\nYou can install ``napari-pystackreg`` via [pip](https://pypi.org/project/pip/) from [PyPI](https://pypi.org/):\n\n    pip install napari-pystackreg\n\nYou can also install ``napari-pystackreg`` via [conda](https://docs.conda.io/en/latest/):\n\n    conda install -c conda-forge napari-pystackreg\n\nOr install it via napari's plugin installer.\n\n    Plugins > Install/Uninstall Plugins... > Filter for \"napari-pystackreg\" > Install\n\nTo install latest development version:\n\n    pip install git+https://github.com/glichtner/napari-pystackreg.git\n\n## Usage\n\n\n### Open Plugin User Interface\n\nStart up napari, e.g. from the command line:\n\n    napari\n\nThen, load an image stack (e.g. via ``File > Open Image...``) that you want to register. You can also use the example\nstack provided by the pluging (``File > Open Sample > napari-pystackreg: PC12 moving example``).\nThen, select the ``napari-pystackreg`` plugin from the ``Plugins > napari-pystackreg: pystackreg`` menu.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/ui-initial.png)\n\n### User Interface Options\nA variety of options are available to control the registration process:\n\n* `Image Stack`: The image layer that should be registered/transformed.\n* `Transformation`: The type of transformation that should be applied.\n  - `Translation`: translation\n  - `Rigid body`: translation + rotation\n  - `Scaled rotation`: translation + rotation + scaling\n  - `Affine`: translation + rotation + scaling + shearing\n  - `Bilinear`: non-linear transformation; does not preserve straight lines\n* `Reference frame:` The reference image for registration.\n  - `Previous frame`: Aligns each frame (image) to its previous frame in the stack\n  - `Mean (all frames)`: Aligns each frame (image) to the average of all images in the stack\n  - `Mean (first n frames)`: Aligns each frame (image) to the mean of the first n frames in the stack. n is a tuneable parameter.\n* `Moving-average stack before register`: Apply a moving average to the stack before registration. This can be useful to\n  reduce noise in the stack (if the signal-to-noise ratio is very low). The moving average is applied to the stack only\n  for determining the transformation matrices, but not for the actual transforming of the stack.\n* `Transformation matrix file`: Transformation matrices can be saved to or loaded from a file for permanent storage.\n\n### Reference frame\nThe reference frame is the frame to which the other frames are aligned. The default option is to use the\n`Previous frame`, which will register each frame to its respective previous frame in the stack. Alternatively, the\nreference frame can be set to the mean of all frames in the stack (`Mean (all frames)`) or the mean of the first n\nframes in the stack (`Mean (first n frames)`). The latter option can be useful if the first frames in the stack are more\nstable than the later frames (e.g. if the first frames are taken before the sample is moved). When selecting the\n`Mean (first n frames)` option, the number of frames to use for the mean can be set via the spinbox below the option.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/ui-reference-mean-n.png)\n\n### Moving average before registration\nTo increase registration performance with low signal-to-noise ratio stacks, a moving average can be applied to the\nstack before registration. The moving average is applied to the stack only for determining the\ntransformation matrices, but not for the actual transforming of the stack. That means that the transformed stack will\nstill contain the original frames (however registered), but not the averaged frames.\n\nWhen selecting the `Moving-average stack before register` option, the number of frames to use for the moving average can\nbe set via the spinbox below the option.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/ui-moving-average.png)\n\n### Transformation matrix file\nThe transformation matrices can be saved to or loaded from a file for permanent storage. This can be useful if you want\nto apply the same transformation to another stack (e.g. a different channel of the same sample). The transformation\nmatrices are saved as a numpy array in a binary file (``.npy``). The file can be loaded via the `Load` button and saved\nvia the `Save` button.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/ui-register-tmat.png)\n\n### Register/Transform\nTo perform the actual registration and transformation steps, click the `Register` and `Transform` buttons, respectively.\n\nThe `Register` button will register the stack to the reference by determining the appropriate transformation matrices,\nwithout actually transforming the stack. The transformation matrices can be saved to a file via the `Save` button in the\n`Transformation matrix file` section.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/ui-registered.png)\n\nThe `Transform` button (1) will transform the stack to the reference by applying the transformation matrices that are\ncurrently loaded to the stack selected in `Image Stack`. For the button to become active, either the transformation\nmatrices have to be loaded from a file via the `Load` button in the `Transformation matrix file` section, or the\n`Register` button has to be clicked first to determine the transformation matrices.\n\nThe `Transform` button will also add a new image layer to the napari viewer (2) with the transformed stack. The name of the\nnew layer will be the name of the original stack with the prefix `Registered`.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/ui-transformed.png)\n\nFinally, the `Register & Transform` button will perform both the registration and transformation steps in one go.\n\n----------------------------------\n\n## Contributing\n\nContributions are very welcome. Tests can be run with [tox], please ensure\nthe coverage at least stays the same before you submit a pull request.\n\n## License\n\nDistributed under the terms of the [Apache Software License 2.0] license,\n\"napari-pystackreg\" is free and open source software.\n\n## Issues\n\nIf you encounter any problems, please [file an issue] along with a detailed description.\n\n## Acknowledgments\n\nThis [napari] plugin was generated with [Cookiecutter] using [@napari]'s [cookiecutter-napari-plugin] template.\n\n[napari]: https://github.com/napari/napari\n[Cookiecutter]: https://github.com/audreyr/cookiecutter\n[@napari]: https://github.com/napari\n[MIT]: http://opensource.org/licenses/MIT\n[BSD-3]: http://opensource.org/licenses/BSD-3-Clause\n[GNU GPL v3.0]: http://www.gnu.org/licenses/gpl-3.0.txt\n[GNU LGPL v3.0]: http://www.gnu.org/licenses/lgpl-3.0.txt\n[Apache Software License 2.0]: http://www.apache.org/licenses/LICENSE-2.0\n[Mozilla Public License 2.0]: https://www.mozilla.org/media/MPL/2.0/index.txt\n[cookiecutter-napari-plugin]: https://github.com/napari/cookiecutter-napari-plugin\n\n[file an issue]: https://github.com/glichtner/napari-pystackreg/issues\n\n[napari]: https://github.com/napari/napari\n[tox]: https://tox.readthedocs.io/en/latest/\n[pip]: https://pypi.org/project/pip/\n[PyPI]: https://pypi.org/\n",
+    "description": "# napari-pystackreg\n\n[![License](https://img.shields.io/pypi/l/napari-pystackreg.svg?color=green)](https://github.com/glichtner/napari-pystackreg/raw/main/LICENSE)\n[![PyPI](https://img.shields.io/pypi/v/napari-pystackreg.svg?color=green)](https://pypi.org/project/napari-pystackreg)\n[![Python Version](https://img.shields.io/pypi/pyversions/napari-pystackreg.svg?color=green)](https://python.org)\n[![tests](https://github.com/glichtner/napari-pystackreg/workflows/tests/badge.svg)](https://github.com/glichtner/napari-pystackreg/actions)\n[![codecov](https://codecov.io/gh/glichtner/napari-pystackreg/branch/main/graph/badge.svg)](https://codecov.io/gh/glichtner/napari-pystackreg)\n[![napari hub](https://img.shields.io/endpoint?url=https://api.napari-hub.org/shields/napari-pystackreg)](https://napari-hub.org/plugins/napari-pystackreg)\n\nRobust image registration for napari.\n\n## Summary\nnapari-pystackreg offers the image registration capabilities of the python package\n[pystackreg](https://github.com/glichtner/pystackreg) for napari.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/napari-pystackreg.gif)\n\n## Description\n\npyStackReg is used to align (register) one or more images to a common reference image, as is required usually in\ntime-resolved fluorescence or wide-field microscopy.\nIt is directly ported from the source code of the ImageJ plugin ``TurboReg`` and provides additionally the\nfunctionality of the ImageJ plugin ``StackReg``, both of which were written by Philippe Thevenaz/EPFL\n(available at http://bigwww.epfl.ch/thevenaz/turboreg/).\n\npyStackReg provides the following five types of distortion:\n\n- Translation\n- Rigid body (translation + rotation)\n- Scaled rotation (translation + rotation + scaling)\n- Affine (translation + rotation + scaling + shearing)\n- Bilinear (non-linear transformation; does not preserve straight lines)\n\npyStackReg supports the full functionality of StackReg plus some additional options, e.g., using different reference\nimages and having access to the actual transformation matrices (please see the examples below). Note that pyStackReg\nuses the high quality (i.e. high accuracy) mode of TurboReg that uses cubic spline interpolation for transformation.\n\nPlease note: The bilinear transformation cannot be propagated, as a combination of bilinear transformations does not\ngenerally result in a bilinear transformation. Therefore, stack registration/transform functions won't work with\nbilinear transformation when using \"previous\" image as reference image. You can either use another reference (\n\"first\" or \"mean\" for first or mean image, respectively), or try to register/transform each image of the stack\nseparately to its respective previous image (and use the already transformed previous image as reference for the\nnext image).\n\n## Installation\n\n``napari-pystackreg`` requires Python 3.10 or newer and [pystackreg](https://github.com/glichtner/pystackreg) 0.3.0 or newer.\n\nYou can install ``napari-pystackreg`` via [pip](https://pypi.org/project/pip/) from [PyPI](https://pypi.org/):\n\n    pip install napari-pystackreg\n\nYou can also install ``napari-pystackreg`` via [conda](https://docs.conda.io/en/latest/):\n\n    conda install -c conda-forge napari-pystackreg\n\nOr install it via napari's plugin installer.\n\n    Plugins > Install/Uninstall Plugins... > Filter for \"napari-pystackreg\" > Install\n\nTo install latest development version:\n\n    pip install git+https://github.com/glichtner/napari-pystackreg.git\n\n## Usage\n\n\n### Open Plugin User Interface\n\nStart up napari, e.g. from the command line:\n\n    napari\n\nThen, load an image stack (e.g. via ``File > Open Image...``) that you want to register. You can also use the example\nstack provided by the plugin (``File > Open Sample > napari-pystackreg: PC12 moving example``).\nThen, select the ``napari-pystackreg`` plugin from the ``Plugins > napari-pystackreg: pystackreg`` menu.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/ui-initial.png)\n\n### User Interface Options\nA variety of options are available to control the registration process:\n\n* `Image Stack`: The image layer that should be registered/transformed.\n* `Transformation`: The type of transformation that should be applied.\n  - `Translation`: translation\n  - `Rigid body`: translation + rotation\n  - `Scaled rotation`: translation + rotation + scaling\n  - `Affine`: translation + rotation + scaling + shearing\n  - `Bilinear`: non-linear transformation; does not preserve straight lines\n* `Reference frame:` The reference image for registration.\n  - `Previous frame`: Aligns each frame (image) to its previous frame in the stack\n  - `Mean (all frames)`: Aligns each frame (image) to the average of all images in the stack\n  - `Mean (first n frames)`: Aligns each frame (image) to the mean of the first n frames in the stack. n is a tuneable parameter.\n* `Moving-average stack before register`: Apply a moving average to the stack before registration. This can be useful to\n  reduce noise in the stack (if the signal-to-noise ratio is very low). The moving average is applied to the stack only\n  for determining the transformation matrices, but not for the actual transforming of the stack.\n* `Threads`: The number of threads that register and transform the frames. More threads are faster and need more\n  memory. The result does not depend on the number of threads.\n* `Transformation matrix file`: Transformation matrices can be saved to or loaded from a file for permanent storage.\n\n### Reference frame\nThe reference frame is the frame to which the other frames are aligned. The default option is to use the\n`Previous frame`, which will register each frame to its respective previous frame in the stack. Alternatively, the\nreference frame can be set to the mean of all frames in the stack (`Mean (all frames)`) or the mean of the first n\nframes in the stack (`Mean (first n frames)`). The latter option can be useful if the first frames in the stack are more\nstable than the later frames (e.g. if the first frames are taken before the sample is moved). When selecting the\n`Mean (first n frames)` option, the number of frames to use for the mean can be set via the spinbox below the option.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/ui-reference-mean-n.png)\n\n### Moving average before registration\nTo increase registration performance with low signal-to-noise ratio stacks, a moving average can be applied to the\nstack before registration. The moving average is applied to the stack only for determining the\ntransformation matrices, but not for the actual transforming of the stack. That means that the transformed stack will\nstill contain the original frames (however registered), but not the averaged frames.\n\nWhen selecting the `Moving-average stack before register` option, the number of frames to use for the moving average can\nbe set via the spinbox below the option.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/ui-moving-average.png)\n\n### Threads\nBy default, the frames are registered and transformed one after the other. With more than one thread, several frames\nare processed at the same time, which is faster on a computer with several CPU cores. The result is identical for\nevery number of threads. Each thread needs working memory for one registration (about 14 images of the frame size in\ndouble precision, i.e. about 28 MB for frames of 512 x 512 pixels and about 450 MB for frames of 2048 x 2048 pixels),\nso use fewer threads for very large frames.\n\n### Transformation matrix file\nThe transformation matrices can be saved to or loaded from a file for permanent storage. This can be useful if you want\nto apply the same transformation to another stack (e.g. a different channel of the same sample). The transformation\nmatrices are saved as a numpy array in a binary file (``.npy``). The file can be loaded via the `Load` button and saved\nvia the `Save` button.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/ui-register-tmat.png)\n\n### Register/Transform\nTo perform the actual registration and transformation steps, click the `Register` and `Transform` buttons, respectively.\n\nThe `Register` button will register the stack to the reference by determining the appropriate transformation matrices,\nwithout actually transforming the stack. The transformation matrices can be saved to a file via the `Save` button in the\n`Transformation matrix file` section.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/ui-registered.png)\n\nThe `Transform` button (1) will transform the stack to the reference by applying the transformation matrices that are\ncurrently loaded to the stack selected in `Image Stack`. For the button to become active, either the transformation\nmatrices have to be loaded from a file via the `Load` button in the `Transformation matrix file` section, or the\n`Register` button has to be clicked first to determine the transformation matrices.\n\nThe `Transform` button will also add a new image layer to the napari viewer (2) with the transformed stack. The name of the\nnew layer will be the name of the original stack with the prefix `Registered`.\n\n![](https://github.com/glichtner/napari-pystackreg/raw/main/docs/ui-transformed.png)\n\nFinally, the `Register & Transform` button will perform both the registration and transformation steps in one go.\n\n----------------------------------\n\n## Changelog\n\nSee [CHANGELOG.md](https://github.com/glichtner/napari-pystackreg/blob/main/CHANGELOG.md).\n\n## Contributing\n\nContributions are very welcome. Tests can be run with [tox], please ensure\nthe coverage at least stays the same before you submit a pull request.\n\n## License\n\nDistributed under the terms of the [Apache Software License 2.0] license,\n\"napari-pystackreg\" is free and open source software.\n\nThis license covers the code of the plugin only. The registration itself is done by\n[pystackreg](https://github.com/glichtner/pystackreg), which is installed as a dependency and is licensed separately:\nsince version 0.3.0 under the GNU General Public License, version 3 or later. Its terms apply when you redistribute\nthe plugin together with pystackreg.\n\n## Issues\n\nIf you encounter any problems, please [file an issue] along with a detailed description.\n\n## Acknowledgments\n\nThis [napari] plugin was generated with [Cookiecutter] using [@napari]'s [cookiecutter-napari-plugin] template.\n\n[napari]: https://github.com/napari/napari\n[Cookiecutter]: https://github.com/audreyr/cookiecutter\n[@napari]: https://github.com/napari\n[MIT]: http://opensource.org/licenses/MIT\n[BSD-3]: http://opensource.org/licenses/BSD-3-Clause\n[GNU GPL v3.0]: http://www.gnu.org/licenses/gpl-3.0.txt\n[GNU LGPL v3.0]: http://www.gnu.org/licenses/lgpl-3.0.txt\n[Apache Software License 2.0]: http://www.apache.org/licenses/LICENSE-2.0\n[Mozilla Public License 2.0]: https://www.mozilla.org/media/MPL/2.0/index.txt\n[cookiecutter-napari-plugin]: https://github.com/napari/cookiecutter-napari-plugin\n\n[file an issue]: https://github.com/glichtner/napari-pystackreg/issues\n\n[napari]: https://github.com/napari/napari\n[tox]: https://tox.readthedocs.io/en/latest/\n[pip]: https://pypi.org/project/pip/\n[PyPI]: https://pypi.org/\n",
     "description_content_type": "text/markdown",
     "docs_url": null,
-    "download_url": "",
+    "download_url": null,
     "downloads": {
       "last_day": -1,
       "last_month": -1,
       "last_week": -1
     },
-    "dynamic": null,
+    "dynamic": [
+      "License-File"
+    ],
     "home_page": "https://github.com/glichtner/napari-pystackreg",
-    "keywords": "",
+    "keywords": null,
     "license": "Apache-2.0",
     "license_expression": null,
-    "license_files": null,
-    "maintainer": "",
-    "maintainer_email": "",
+    "license_files": [
+      "LICENSE"
+    ],
+    "maintainer": null,
+    "maintainer_email": null,
     "name": "napari-pystackreg",
     "package_url": "https://pypi.org/project/napari-pystackreg/",
     "platform": null,
@@ -45,27 +51,28 @@
       "Source Code": "https://github.com/glichtner/napari-pystackreg",
       "User Support": "https://github.com/glichtner/napari-pystackreg/issues"
     },
-    "provides_extra": null,
-    "release_url": "https://pypi.org/project/napari-pystackreg/0.1.4/",
-    "requires_dist": [
-      "magicgui",
-      "numpy",
-      "pystackreg (>=0.2.6)",
-      "qtpy",
-      "napari ; extra == 'testing'",
-      "pyqt5 ; extra == 'testing'",
-      "pytest ; extra == 'testing'",
-      "pytest-cov ; extra == 'testing'",
-      "pytest-qt ; extra == 'testing'",
-      "tox ; extra == 'testing'"
+    "provides_extra": [
+      "testing"
     ],
-    "requires_python": ">=3.8",
+    "release_url": "https://pypi.org/project/napari-pystackreg/0.2.0/",
+    "requires_dist": [
+      "numpy",
+      "pystackreg>=0.3.0",
+      "qtpy",
+      "scikit-image",
+      "napari[qt]; extra == \"testing\"",
+      "pytest; extra == \"testing\"",
+      "pytest-cov; extra == \"testing\"",
+      "pytest-qt; extra == \"testing\"",
+      "tox; extra == \"testing\""
+    ],
+    "requires_python": ">=3.10",
     "summary": "Robust image registration for napari",
-    "version": "0.1.4",
+    "version": "0.2.0",
     "yanked": false,
     "yanked_reason": null
   },
-  "last_serial": 16435508,
+  "last_serial": 45270219,
   "ownership": {
     "organization": null,
     "roles": [
@@ -315,52 +322,100 @@
         "yanked": false,
         "yanked_reason": null
       }
+    ],
+    "0.2.0": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "ba0d2be150ecf14e5d8a42be03c4edc34ee459d80e5621368aef1c187824e060"
+        },
+        "digests": {
+          "blake2b_256": "e174986b71aa8180c6f814b4d323071b1967a666aaf677b9e25599b1706d6a2e",
+          "md5": "f27a04fc062f650174be6cad09ca436d",
+          "sha256": "3ea637c62208d84cb4990a8eeba48891b8d0b73a36d4948d60f2dc6c156b9d02"
+        },
+        "downloads": -1,
+        "filename": "napari_pystackreg-0.2.0-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "f27a04fc062f650174be6cad09ca436d",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.10",
+        "size": 20535,
+        "upload_time": "2026-12-17T12:24:24",
+        "upload_time_iso_8601": "2026-12-17T12:24:24.322341Z",
+        "url": "https://files.pythonhosted.org/packages/e1/74/986b71aa8180c6f814b4d323071b1967a666aaf677b9e25599b1706d6a2e/napari_pystackreg-0.2.0-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "6c96f39c44c53b16252b8d3ba9dfc50fccb5dfdab7e696209883e668638db9cc",
+          "md5": "c41f898f2be9d9341c25362ff6f20d08",
+          "sha256": "67b3af9e5cbe899c26179972c1d39759f364f2fef34c621d01460a671525c9f7"
+        },
+        "downloads": -1,
+        "filename": "napari_pystackreg-0.2.0.tar.gz",
+        "has_sig": false,
+        "md5_digest": "c41f898f2be9d9341c25362ff6f20d08",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.10",
+        "size": 23193,
+        "upload_time": "2026-12-17T12:24:25",
+        "upload_time_iso_8601": "2026-12-17T12:24:25.608689Z",
+        "url": "https://files.pythonhosted.org/packages/6c/96/f39c44c53b16252b8d3ba9dfc50fccb5dfdab7e696209883e668638db9cc/napari_pystackreg-0.2.0.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
     ]
   },
   "urls": [
     {
-      "comment_text": "",
+      "comment_text": null,
       "core-metadata": {
-        "sha256": "377f148cfc710ac076b7f491dbd54af8b0cb44cedf21179652452ae2b9b4f4ac"
+        "sha256": "ba0d2be150ecf14e5d8a42be03c4edc34ee459d80e5621368aef1c187824e060"
       },
       "digests": {
-        "blake2b_256": "8770c30930db639a962ec33795dc488185bb3796fe708a09857763f1ea881411",
-        "md5": "58c9e928c7f6171425bc538ecb9139e0",
-        "sha256": "98d83be79ee86216bbbbf7dc1c58a5afb1aba8a3c571268187464a9f68654e73"
+        "blake2b_256": "e174986b71aa8180c6f814b4d323071b1967a666aaf677b9e25599b1706d6a2e",
+        "md5": "f27a04fc062f650174be6cad09ca436d",
+        "sha256": "3ea637c62208d84cb4990a8eeba48891b8d0b73a36d4948d60f2dc6c156b9d02"
       },
       "downloads": -1,
-      "filename": "napari_pystackreg-0.1.4-py3-none-any.whl",
+      "filename": "napari_pystackreg-0.2.0-py3-none-any.whl",
       "has_sig": false,
-      "md5_digest": "58c9e928c7f6171425bc538ecb9139e0",
+      "md5_digest": "f27a04fc062f650174be6cad09ca436d",
       "packagetype": "bdist_wheel",
       "python_version": "py3",
-      "requires_python": ">=3.8",
-      "size": 18529,
-      "upload_time": "2023-01-15T13:51:23",
-      "upload_time_iso_8601": "2023-01-15T13:51:23.258961Z",
-      "url": "https://files.pythonhosted.org/packages/87/70/c30930db639a962ec33795dc488185bb3796fe708a09857763f1ea881411/napari_pystackreg-0.1.4-py3-none-any.whl",
+      "requires_python": ">=3.10",
+      "size": 20535,
+      "upload_time": "2026-12-17T12:24:24",
+      "upload_time_iso_8601": "2026-12-17T12:24:24.322341Z",
+      "url": "https://files.pythonhosted.org/packages/e1/74/986b71aa8180c6f814b4d323071b1967a666aaf677b9e25599b1706d6a2e/napari_pystackreg-0.2.0-py3-none-any.whl",
       "yanked": false,
       "yanked_reason": null
     },
     {
-      "comment_text": "",
+      "comment_text": null,
       "core-metadata": false,
       "digests": {
-        "blake2b_256": "8dd680d198df5a0a8b8f579228b562b3fc2285b4b3c1eb0b3ddc2530e3466a83",
-        "md5": "ba7e70173e4e4fec81212d5e3e387c16",
-        "sha256": "ea3fb0b3ecc7b90b64f44c1ced4a85a6cf8231b07e5985ad59a6c1c152cd4cb3"
+        "blake2b_256": "6c96f39c44c53b16252b8d3ba9dfc50fccb5dfdab7e696209883e668638db9cc",
+        "md5": "c41f898f2be9d9341c25362ff6f20d08",
+        "sha256": "67b3af9e5cbe899c26179972c1d39759f364f2fef34c621d01460a671525c9f7"
       },
       "downloads": -1,
-      "filename": "napari_pystackreg-0.1.4.tar.gz",
+      "filename": "napari_pystackreg-0.2.0.tar.gz",
       "has_sig": false,
-      "md5_digest": "ba7e70173e4e4fec81212d5e3e387c16",
+      "md5_digest": "c41f898f2be9d9341c25362ff6f20d08",
       "packagetype": "sdist",
       "python_version": "source",
-      "requires_python": ">=3.8",
-      "size": 19720,
-      "upload_time": "2023-01-15T13:51:24",
-      "upload_time_iso_8601": "2023-01-15T13:51:24.803119Z",
-      "url": "https://files.pythonhosted.org/packages/8d/d6/80d198df5a0a8b8f579228b562b3fc2285b4b3c1eb0b3ddc2530e3466a83/napari_pystackreg-0.1.4.tar.gz",
+      "requires_python": ">=3.10",
+      "size": 23193,
+      "upload_time": "2026-12-17T12:24:25",
+      "upload_time_iso_8601": "2026-12-17T12:24:25.608689Z",
+      "url": "https://files.pythonhosted.org/packages/6c/96/f39c44c53b16252b8d3ba9dfc50fccb5dfdab7e696209883e668638db9cc/napari_pystackreg-0.2.0.tar.gz",
       "yanked": false,
       "yanked_reason": null
     }
