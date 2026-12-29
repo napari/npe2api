@@ -165,10 +165,9 @@ def main():
         ):
             if not fresh:
                 stale.append(normalized_name)
-            if info is None:
-                print(f"{icon['error']} {normalized_name} (could not fetch info)")
-                continue
-            if not fresh:
+                if info is None:
+                    print(f"{icon['error']} {normalized_name} (could not fetch info)")
+                    continue
                 print(f"{icon['error']} {normalized_name} (using the last run's info)")
 
             status = "active"
