@@ -1,0 +1,103 @@
+{
+  "name": "napari-chat-assistant",
+  "display_name": "Local Chat Assistant",
+  "visibility": "public",
+  "icon": null,
+  "categories": [
+    "Utilities"
+  ],
+  "schema_version": "0.3.0",
+  "on_activate": null,
+  "on_deactivate": null,
+  "contributions": {
+    "commands": [
+      {
+        "id": "napari-chat-assistant.chat_panel",
+        "title": "Local Chat Assistant",
+        "python_name": "napari_chat_assistant.widgets.chat_widget:chat_widget",
+        "short_title": null,
+        "category": null,
+        "icon": null,
+        "enablement": null
+      }
+    ],
+    "readers": null,
+    "writers": null,
+    "widgets": [
+      {
+        "command": "napari-chat-assistant.chat_panel",
+        "display_name": "Chat Assistant",
+        "autogenerate": false,
+        "default_dock_area": "right",
+        "tabify": false
+      }
+    ],
+    "sample_data": null,
+    "themes": null,
+    "menus": {},
+    "submenus": null,
+    "keybindings": null,
+    "configurations": {}
+  },
+  "package_metadata": {
+    "metadata_version": "2.4",
+    "name": "napari-chat-assistant",
+    "version": "3.0.0",
+    "dynamic": [
+      "license-file"
+    ],
+    "platform": null,
+    "supported_platform": null,
+    "summary": "Local AI and deterministic workbench for napari image-analysis workflows",
+    "description": "# napari-chat-assistant\n\n[![PyPI](https://img.shields.io/pypi/v/napari-chat-assistant.svg)](https://pypi.org/project/napari-chat-assistant/) [![napari hub](https://img.shields.io/endpoint?url=https://api.napari-hub.org/shields/napari-chat-assistant)](https://napari-hub.org/plugins/napari-chat-assistant) [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)\n\nRun image analysis inside napari with a local Ollama or llama.cpp model. Use chat to inspect layers, run built-in tools, or propose Python you can review. Save repeatable actions as shortcuts and continue a measurement conversation from a saved workspace.\n\n![napari with Chat Assistant, myelin ring overlays, Nerve Fiber Review, and morphometry charts](docs/interface-overview.png)\n\n[Install](#installation) · [Connect a model](#connect-a-local-model) · [Try nerve fiber morphometry](#nerve-fiber-morphometry) · [User guide](docs/user-guide.md) · [Changelog](CHANGELOG.md)\n\n## Installation\n\nUse Python 3.11 or later and install the plugin in the environment that launches napari. Use pip to install the latest published package.\n\n```bash\npython -m pip install --upgrade napari-chat-assistant\n```\n\nTo use **3.0.0 from GitHub**, install the checkout in editable mode.\n\n```bash\ngit clone https://github.com/wulinteousa2-hash/napari-chat-assistant.git\ncd napari-chat-assistant\npython -m pip install -e .\n```\n\nStart napari and open **Plugins → Chat Assistant → Local Chat Assistant**. Install and start one of the model servers below for model-assisted chat.\n\n## Connect a local model\n\n### Ollama\n\nInstall [Ollama](https://ollama.com/download), start the app or run `ollama serve`, and pull a chat model that fits your machine.\n\n```bash\nollama pull nemotron-cascade-2:30b\n```\n\nIn **Connection**, select **Ollama**, use `http://127.0.0.1:11434`, click **Test**, and select the model.\n\n### llama.cpp\n\nInstall [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md), obtain a chat-model GGUF, and start `llama-server` in a terminal.\n\n```bash\nllama-server -m \"/path/to/model.gguf\" --alias local-chat --host 127.0.0.1 --port 8080 -c 16384 -np 1\n```\n\nOpen **Connection**, select **llama.cpp**, set the Base URL to `http://127.0.0.1:8080/v1`, click **Test**, and choose `local-chat`. The **Setup** button shows these steps inside napari. Fast mode is available when the server advertises reasoning control. [Full setup and troubleshooting](docs/llamacpp.md)\n\n### First prompt\n\nSelect a layer, then enter `Inspect the selected layer.` in the **Prompt** box. **Enter** sends the message and **Shift+Enter** adds a line. Built-in actions can run directly. Review generated Python before clicking **Run Code**.\n\n## Nerve fiber morphometry\n\nInstall [Myelin Quantifier](https://github.com/wulinteousa2-hash/napari-myelin-quantifier) in the same napari environment.\n\n```bash\npython -m pip install napari-myelin-quantifier\n```\n\nUse a registered 2D grayscale image and a binary myelin-ring mask. For a pair named `480_Image.tiff` and `480_Image_m.tiff` in the same folder, send each prompt separately with **Agent mode off**.\n\n```text\nopen image and mask in /path/to/480_Image.tiff\n```\n\n```text\nDraw a proposed whole-nerve boundary on 480_Image using 480_Image_m.\n```\n\nReview and edit the Shapes polygon against the grayscale image before using it. You can also use a hand-drawn polygon or a registered filled binary ROI. Substitute your confirmed pixel size and exact layer names in the measurement prompt.\n\n```text\nQuantify nerve fibers in 480_Image_m using 480_Image at 0.110 µm per pixel with nerve ROI 480_Image_proposed_nerve_boundary. Show charts.\n```\n\nThe report lists fiber counts by caliber, mean g-ratio, and density in the approved ROI. In **Nerve Fiber Review**, click a row to locate the ring, filter flagged rings, open charts, or export measurements and settings to CSV. Density uses measurable fibers whose sheaths lie entirely inside the ROI. The default myelin-component and lumen minima are 80 and 50 pixels, with gap closing off. Review the boundary and flagged profiles before relying on the measurements.\n\nTry a follow-up such as `g ration mean again` or `make the result in point form`. napari reads the measured values and formats the report. For a longer analysis, **Save Workspace** keeps completed chat exchanges, run IDs, settings, and per-fiber features. **Restore Last** brings them back.\n\n## More help\n\n- [User guide](docs/user-guide.md) for a worked image-and-mask example, reviewed Python, Actions, Shortcuts, SAM2, voice input, and troubleshooting.\n- [System map](docs/system-map.md) and [architecture notes](docs/system-design.md) for implementation details.\n- [Changelog](CHANGELOG.md) for release history, [citation information](CITATION.cff) for research use, and [MIT license](LICENSE).\n",
+    "description_content_type": "text/markdown",
+    "keywords": null,
+    "home_page": null,
+    "download_url": null,
+    "author": "Wulin Teo",
+    "author_email": null,
+    "maintainer": null,
+    "maintainer_email": null,
+    "license": null,
+    "classifier": [
+      "Development Status :: 3 - Alpha",
+      "Framework :: napari",
+      "Operating System :: OS Independent",
+      "Programming Language :: Python",
+      "Programming Language :: Python :: 3",
+      "Programming Language :: Python :: 3.11",
+      "Programming Language :: Python :: 3.12",
+      "Programming Language :: Python :: 3.13",
+      "Topic :: Scientific/Engineering :: Image Processing"
+    ],
+    "requires_dist": [
+      "matplotlib",
+      "markdown-it-py",
+      "napari",
+      "numpy",
+      "numcodecs",
+      "pandas",
+      "qtpy",
+      "scipy",
+      "scikit-image",
+      "zarr",
+      "faster-whisper; extra == \"voice\"",
+      "pytest; extra == \"test\"",
+      "pytest-cov; extra == \"test\""
+    ],
+    "requires_python": ">=3.11",
+    "requires_external": null,
+    "project_url": [
+      "Homepage, https://github.com/wulinteousa2-hash/napari-chat-assistant",
+      "Repository, https://github.com/wulinteousa2-hash/napari-chat-assistant",
+      "Issues, https://github.com/wulinteousa2-hash/napari-chat-assistant/issues"
+    ],
+    "provides_extra": [
+      "voice",
+      "test"
+    ],
+    "provides_dist": null,
+    "obsoletes_dist": null
+  },
+  "npe1_shim": false
+}

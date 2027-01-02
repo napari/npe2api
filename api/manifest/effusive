@@ -1,0 +1,84 @@
+{
+  "name": "effusive",
+  "display_name": "Effusive",
+  "visibility": "public",
+  "icon": null,
+  "categories": [],
+  "schema_version": "0.3.0",
+  "on_activate": null,
+  "on_deactivate": null,
+  "contributions": {
+    "commands": [
+      {
+        "id": "effusive.make_main_widget",
+        "title": "Open Effusive",
+        "python_name": "effusive.napari.plugin:make_main_widget",
+        "short_title": null,
+        "category": null,
+        "icon": null,
+        "enablement": null
+      }
+    ],
+    "readers": null,
+    "writers": null,
+    "widgets": [
+      {
+        "command": "effusive.make_main_widget",
+        "display_name": "Effusive",
+        "autogenerate": false,
+        "default_dock_area": "right",
+        "tabify": false
+      }
+    ],
+    "sample_data": null,
+    "themes": null,
+    "menus": {},
+    "submenus": null,
+    "keybindings": null,
+    "configurations": {}
+  },
+  "package_metadata": {
+    "metadata_version": "2.4",
+    "name": "effusive",
+    "version": "0.3.1",
+    "dynamic": null,
+    "platform": null,
+    "supported_platform": null,
+    "summary": "Acquisition and control application for functional ultrasound imaging (fUSI) on Verasonics Vantage systems.",
+    "description": "[![PyPI version](https://img.shields.io/pypi/v/effusive?style=flat-square&color=d93a54&label=PyPI)](https://pypi.org/project/effusive/)\n[![Python versions](https://img.shields.io/pypi/pyversions/effusive?style=flat-square&color=0099e5&logo=python&logoColor=white)](https://pypi.org/project/effusive/)\n[![License](https://img.shields.io/github/license/confusius-tools/effusive?style=flat-square&color=3ad9a4)](https://github.com/confusius-tools/effusive/blob/main/LICENSE)\n[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.22555686-8b7ff7?style=flat-square)](https://doi.org/10.5281/zenodo.22555686)\n[![Discord](https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/mZd87tgmy2)\n\n# EffUSIve\n\n> [!WARNING]\n> **Alpha status** — EffUSIve is in alpha and under active development. Use it at your\n> own risk, especially on acquisition hardware. If you want to start experimenting with\n> it, please contact the maintainers.\n\nEffUSIve is an acquisition and control application for functional ultrasound\nimaging (fUSI) on Verasonics Vantage systems. It provides a [napari](https://napari.org/)-based interface for\nconfiguring acquisitions, visualizing B-mode and power Doppler images in real time, and\nrecording fUSI data. EffUSIve builds on\n[EchoFrame](https://github.com/BrainEchoLab/EchoFrame) for high-performance ultrasound\nbeamforming and acquisition.\n\nFor post-acquisition exploration and analysis, see the companion project\n[ConfUSIus](https://confusius.tools/).\n\n## Features\n\n- **Live Viewing**: Watch B-mode and power Doppler images in napari while you set up\n  and run an acquisition.\n- **Recording and Storage**: Record your data and organize it with BIDS-like names and\n  metadata.\n- **Experiment Control**: Drive a running EffUSIve from a script, an agent or a\n  terminal.\n- **Z-Stacks**: Acquire a stack of slices with motor control and export it to NIfTI.\n\n## Requirements\n\n- Linux or Windows.\n- Python 3.11 with `uv`.\n- MATLAB R2024a.\n- Verasonics Vantage software 5.0.0.\n- [EchoFrame](https://github.com/BrainEchoLab/EchoFrame), built from the\n  [`effusive-0.3.0`](https://github.com/sdiebolt/EchoFrame/tree/effusive-0.3.0) tag of the `sdiebolt/EchoFrame` fork. effusive needs the\n  RF time-tag check and fixes that are still open upstream (EchoFrame PRs #18, #32, #39\n  and #41), and refuses to start with a MEX that lacks the check.\n\n## Quick Start\n\nOn Windows, effusive needs administrator rights for storage. Started from a normal\nterminal, it asks for them and reopens as administrator in a new console.\n\n```bash\nuv run effusive\n```\n\nOn first launch, open the **System** panel and set the **MATLAB**, **Vantage**, and\n**EchoFrame** paths. The EchoFrame path must point to the directory containing the\nbuilt `echoframe_mex.*` file, not just its repository root. These settings are saved\nautomatically; you do not need to configure environment variables.\n\nThen click the play button in the napari sidebar. The UI stays in `Starting...`\nuntil the first frame arrives from MATLAB.\n\n## Configuration\n\nDefaults ship in `src/effusive/default_config.toml`. User settings persist in\n`platformdirs.user_config_dir(\"effusive\")` as `current_config.toml`\n(for example `~/.config/effusive/current_config.toml` on Linux).\n\nConfig covers probe defaults, acquisition settings, storage path,\nsimulate mode, z-stack defaults, BIDS-like metadata, and the last crop ROI.\n\nThe [documentation](https://confusius.tools/effusive/) is being rewritten; until its\nuser guide is back, this README is the reference.\n\n## Citing EffUSIve\n\nIf you use EffUSIve in your research, please cite the software:\n\n> Le Meur-Diebolt, S., Florescu, S., Krumin, M., Demi, A., Landemard, A., Bimbard, C.,\n> Carandini, M., & Kruizinga, P. (2026). EffUSIve. *Zenodo*.\n> https://doi.org/10.5281/zenodo.22555686\n\nThe same metadata is in [`CITATION.cff`](CITATION.cff).\n\n## Development\n\n```bash\nuv sync            # Install dependencies (needs MATLAB R2024a).\njust test          # Run tests.\njust pre-commit    # Run linting, formatting, type and docstring checks.\njust docs          # Build the documentation.\n```\n\n## License\n\nEffUSIve is released under the [BSD 3-Clause License](LICENSE), from release\n0.3.0. Earlier releases are under the GNU General Public License v3.0.\n\nFive MATLAB files in `+effusive/+echoframe/` are adapted from\n[EchoFrame](https://github.com/BrainEchoLab/EchoFrame) and stay under the GNU Lesser\nGeneral Public License, version 3 or later, as their headers say:\n`configureEchoFrameStorageSpecs.m`, `initializeImageReconstruction.m`,\n`prepareFourierBeamforming.m`, `translateVsxToEchoFrameStructs.m` and\n`validateEchoFrameStructs.m`. The LGPL text is in\n[`LICENSES/LGPL-3.0-or-later.txt`](LICENSES/LGPL-3.0-or-later.txt); it builds on the GPL,\nkept in [`LICENSES/GPL-3.0-or-later.txt`](LICENSES/GPL-3.0-or-later.txt).\n",
+    "description_content_type": "text/markdown",
+    "keywords": null,
+    "home_page": null,
+    "download_url": null,
+    "author": null,
+    "author_email": null,
+    "maintainer": null,
+    "maintainer_email": null,
+    "license": null,
+    "classifier": [
+      "Development Status :: 3 - Alpha",
+      "Framework :: napari",
+      "Intended Audience :: Science/Research",
+      "Operating System :: Microsoft :: Windows",
+      "Operating System :: POSIX :: Linux",
+      "Programming Language :: Python :: 3.11",
+      "Topic :: Scientific/Engineering :: Medical Science Apps."
+    ],
+    "requires_dist": [
+      "matlabengine>=24.1,<24.2",
+      "napari[all]>=0.9.0",
+      "numpy>=1.24",
+      "platformdirs>=3.0",
+      "pyserial>=3.5",
+      "superqt>=0.7",
+      "tomli-w>=1.0"
+    ],
+    "requires_python": ">=3.11, <3.12",
+    "requires_external": null,
+    "project_url": null,
+    "provides_extra": null,
+    "provides_dist": null,
+    "obsoletes_dist": null
+  },
+  "npe1_shim": false
+}

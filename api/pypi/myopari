@@ -1,0 +1,846 @@
+{
+  "info": {
+    "author": "Minh Nhat Trinh, Teresa M Correia",
+    "author_email": null,
+    "bugtrack_url": null,
+    "classifiers": [
+      "Development Status :: 2 - Pre-Alpha",
+      "Framework :: napari",
+      "Intended Audience :: Developers",
+      "License :: OSI Approved :: MIT License",
+      "Operating System :: OS Independent",
+      "Programming Language :: Python",
+      "Programming Language :: Python :: 3",
+      "Programming Language :: Python :: 3.10",
+      "Programming Language :: Python :: 3.11",
+      "Programming Language :: Python :: 3.12",
+      "Programming Language :: Python :: 3.13",
+      "Programming Language :: Python :: 3.9",
+      "Topic :: Scientific/Engineering :: Image Processing"
+    ],
+    "description": "<p align=\"center\">\n  <img src=\"https://raw.githubusercontent.com/QBioImaging/myopari/main/images/myopari_logo.png\" alt=\"myopari logo\" width=\"220\">\n</p>\n\n<h1 align=\"center\">myopari</h1>\n\n<p align=\"center\">\n  <b>An Open-Source Edge AI Framework for Automated Quantitative Cardiac MRI Analysis</b><br>\n  <i>User-friendly AI software for automated quantitative CMR reporting on low-cost, energy-efficient devices</i>\n</p>\n\n<p align=\"center\">\n  <a href=\"https://github.com/QBioImaging/myopari/blob/main/LICENSE\"><img src=\"https://img.shields.io/pypi/l/myopari.svg?color=green\" alt=\"License MIT\"></a>\n  <a href=\"https://pypi.org/project/myopari\"><img src=\"https://img.shields.io/pypi/v/myopari.svg?color=green\" alt=\"PyPI\"></a>\n  <a href=\"https://python.org\"><img src=\"https://img.shields.io/pypi/pyversions/myopari.svg?color=green\" alt=\"Python Version\"></a>\n  <a href=\"https://napari-hub.org/plugins/myopari\"><img src=\"https://img.shields.io/endpoint?url=https://api.napari-hub.org/shields/myopari\" alt=\"napari hub\"></a>\n</p>\n\n<p align=\"center\">\n  <a href=\"#-introduction\">Introduction</a> \u00b7\n  <a href=\"#-installation-guide-no-code--highly-recommended\">Install</a> \u00b7\n  <a href=\"#-usage\">Usage</a> \u00b7\n  <a href=\"#-authors\">Authors</a>\n</p>\n\n---\n\n## \ud83d\udc93 Introduction\n\nmyopari is a [napari](https://napari.org/) plugin for cardiac MRI segmentation and quantitative reporting, built to run on edge devices.\n\n- \ud83e\udde0 Built-in NATA-Net ONNX models for CINE and LGE, running locally on a Raspberry Pi 5 (CPU), a Jetson Orin Nano (GPU or CPU), or a desktop (GPU or CPU)\n- \ud83e\uddca 2D images, 3D volumes and 4D cine series\n- \ud83d\udcca Volumes, ejection fraction, myocardial mass and AHA analysis in a PDF report, optionally rewritten by a local LLM\n- \ud83e\udd80 Pre/post-processing in Rust: about 13 s instead of 30 s for a 30-phase CINE series on an NVIDIA RTX 4070 SUPER\n- \ud83d\udce5 Model weights are downloaded automatically on first use\n\n### \ud83c\udfaf Model outputs\n\nNATA-Net is developed and evaluated in [minhnhattrinh312/NATA-Net](https://github.com/minhnhattrinh312/NATA-Net). The label values in the segmentation are:\n\n| Model (`NATA_NET_\u2026`) | Labels |\n| --- | --- |\n| `CINE_SAX` | `1` LV \u00b7 `2` myocardium \u00b7 `3` RV |\n| `CINE_2CH` | `1` LV \u00b7 `2` myocardium |\n| `CINE_4CH` | `1` LV \u00b7 `2` myocardium \u00b7 `3` RV \u00b7 `4` right atrium \u00b7 `5` left atrium |\n| `LGE_SAX` | `1` LV \u00b7 `2` + `3` myocardium (`3` scar) \u00b7 `4` RV |\n| `LGE_2CH` | `1` LV \u00b7 `2` + `3` myocardium (`3` scar) |\n| `LGE_4CH` | `1` LV \u00b7 `2` + `3` myocardium (`3` scar) \u00b7 `4` RV |\n| `LGE_RAS` | `1` right atrium |\n| `LGE_SAX_INFARCT` | `1` cavity \u00b7 `2` + `3` + `4` myocardium (`3` + `4` infarction, `4` no reflow) |\n\n## \ud83d\ude80 Usage\n\n1. Start napari and open `Plugins \u2192 myopari \u2192 myopari`.\n2. Load a cardiac MRI image and pick it with **Select image layer**.\n3. Select the edge device and the model; optionally **Myocardium only**.\n4. Click **Segment**. The result is a new labels layer, `segmentation_<image>_<count>`.\n\nOn a single 2D slice, small structures (200 voxels or fewer) are removed, so some can be missing compared with segmenting the whole 3D volume.\n\n### \ud83d\udcdd Create a report\n\nAfter segmentation, click **Create report (PDF)**. Before that you can add patient information files (`.cfg`, `.txt`, `.md`), and tick **Use LLM for report** (LLM text replaces the results tables) or **Use LLM for AHA interpretation** (needs more memory; downloads ~1 GB more on first use).\n\nThe report shows the middle slice with its segmentation, LV and RV tables (volumes, mass and, for 4D series, ejection fraction) and, for CINE SAX with at least 4 slices, AHA 17-segment polar maps.\n\n**CINE + LGE:** segment both short-axis series of one patient in the same session, and the report combines them, adding the scar or infarction volume from the LGE. It uses the latest segmentation of each.\n\n## \ud83e\udde9 Installation Guide (No Code \u2014 Highly Recommended)\n\nDownload **one file** and run it. No terminal commands or programming; you need internet and possibly the administrator password.\n\n1. Download the file for your system (right-click the link \u2192 *Save link as\u2026*):\n   - \ud83e\ude9f **Windows** (10/11, 64-bit): [myopari_launcher.bat](https://raw.githubusercontent.com/QBioImaging/myopari/main/myopari_launcher.bat)\n   - \ud83d\udc27 **Linux** (Ubuntu, Raspberry Pi OS, Jetson): [myopari_launcher.sh](https://raw.githubusercontent.com/QBioImaging/myopari/main/myopari_launcher.sh)\n2. Run it:\n   - **Windows:** double-click. If you see *Windows protected your PC*, press **More info \u2192 Run anyway**, then **Yes** when asked for permission.\n   - **Linux:** in *Files*, right-click the file \u2192 **Properties** \u2192 switch on **Executable as Program** (Ubuntu 22.04: **Permissions** \u2192 **Allow executing file as program**). Then right-click \u2192 **Run as a Program**.\n   - **Raspberry Pi OS:** right-click the file \u2192 **Properties** \u2192 **Permissions** \u2192 allow executing it. Then double-click \u2192 **Execute in Terminal**.\n3. The first run downloads several GB. napari opens with myopari; keep the text window open while you use it. \u2705\n\nNext time, run the same file. To update or reinstall, delete the `myopari` folder in your user folder first.\n\n### \ud83d\udd0c ARM boards\n\n| Board | System | Runs on |\n| --- | --- | --- |\n| Raspberry Pi 5 | Raspberry Pi OS (64-bit) Bookworm or Trixie | \u2705 CPU |\n| Jetson Orin Nano | JetPack 6.1 or 6.2 | \u2705 GPU |\n| Jetson Orin Nano | JetPack 5 or 6.0 | \u2705 CPU |\n| Jetson Nano (first generation) | JetPack 4 | \u274c system too old |\n\nFor the Jetson GPU, the launcher uses Python 3.10 and installs only the `onnxruntime-gpu` wheel of the [Jetson AI Lab](https://pypi.jetson-ai-lab.io/jp6/cu128). The wheel needs CUDA and cuDNN: if the system has none, the launcher installs CUDA 12.8 and cuDNN 9.8 from NVIDIA (about 1 GB), the versions [jetson-containers](https://github.com/dusty-nv/jetson-containers) uses with it. If the GPU cannot be used, the window says so and myopari runs on the CPU; to try again, delete the `myopari` folder and run the launcher.\n\nWith the command line instead, on such a Jetson with CUDA and cuDNN installed: create the environment with Python 3.10, install `\"napari[pyside6]\"` (without `optional`), follow the steps below, then:\n\n```bash\nuv pip uninstall onnxruntime\nuv pip install --no-deps \"onnxruntime-gpu==1.24.0\" \\\n    --index-url https://pypi.jetson-ai-lab.io/jp6/cu128/+simple/\nexport LD_LIBRARY_PATH=/usr/local/cuda-12.8/compat   # only with CUDA 12.8\n```\n\n## \u2328\ufe0f Installation Guide (Command Line)\n\nInstall [uv](https://docs.astral.sh/uv/getting-started/installation/), then (Windows PowerShell: each command on one line, without `\\`):\n\n```bash\nuv venv --python 3.13 myopari-env\nsource myopari-env/bin/activate      # Windows: myopari-env\\Scripts\\activate\nuv pip install \"napari[pyside6,optional]\"\n\n# llama-cpp-python: cpu, or your CUDA tag such as cu121, cu124 or cu130\nuv pip install \"llama-cpp-python==0.3.36\" --only-binary llama-cpp-python \\\n    --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu\n\n# myopari from PyPI, and its Rust kernels from GitHub\nuv pip install \"myopari>=1.0.8\"\nuv pip install --no-index --no-deps \"myopari-core==0.2.0\" \\\n    --find-links https://github.com/QBioImaging/myopari/releases/download/core-v0.2.0/index.html\n\nnapari\n```\n\n### \ud83e\udd80 Rust kernels\n\n`myopari-core`, installed by the launcher and by the commands above, runs the pre/post-processing faster and gives the results of the Python code (on ARM boards the bias correction differs very slightly). `MYOPARI_NO_RUST=1` switches it off. To build it from a clone, see [rust/myopari-core](https://github.com/QBioImaging/myopari/tree/main/rust/myopari-core).\n\n## \ud83d\udee0\ufe0f Troubleshooting\n\n- **GPU not used:** update the NVIDIA driver; no separate CUDA install is needed on x86-64 computers. Without a CUDA GPU myopari runs on the CPU. On ARM boards see [ARM boards](#-arm-boards).\n- **Weights download fails:** check the internet connection and click **Segment** again. Offline: download [`NATA-Net_onnx.zip`](https://github.com/QBioImaging/myopari/releases/download/v1.0.2/NATA-Net_onnx.zip) (~66 MB) elsewhere, copy its `.onnx` files to a folder and set `MYOPARI_WEIGHTS_DIR` to it.\n- **LLM report fails:** reinstall (launcher: delete the `myopari` folder and run it again) and check the internet connection for the first model download, or untick **Use LLM for report**.\n- **Plugin missing:** restart napari and check it under `Plugins \u2192 Install/Uninstall Plugins`.\n\n## \ud83e\uddea Development\n\n```bash\ngit clone https://github.com/QBioImaging/myopari.git\ncd myopari\npython -m venv .venv && source .venv/bin/activate\npython -m pip install -e .\npre-commit install            # Black, isort, Flake8 and napari plugin checks\npython -m pytest tests        # Rust parity tests are skipped without myopari-core\npython plugin_test.py         # opens napari with the widget\n```\n\nSample de-identified images are in `data/`: `git clone` downloads them, the ZIP download and the launcher do not. Use only de-identified data, and commit generated reports only as intentional examples.\n\nGitHub Actions runs the tests on x86-64, and installs myopari with the launcher and segments a series on the Raspberry Pi 5 and Jetson Orin Nano operating systems (ARM64 containers, not the boards themselves).\n\n**Release new Rust wheels:** raise `version` in `rust/myopari-core/Cargo.toml` (and in the command above), commit, push, then push the tag `core-v<version>`. GitHub Actions publishes the wheels that the launchers download.\n\n## \ud83d\udc65 Authors\n\n<p>\n  <img src=\"https://raw.githubusercontent.com/QBioImaging/myopari/main/src/myopari/Resources/qbi_logo.png\" alt=\"Quantitative Bio-imaging Lab\" width=\"120\">\n</p>\n\n- **Minh Nhat Trinh** \u2014 Quantitative Bio-imaging Lab, CCMAR/CIMAR-LA, Universidade do Algarve, Faro, Portugal\n- **Teresa M Correia** \u2014 Quantitative Bio-imaging Lab, CCMAR/CIMAR-LA, Universidade do Algarve, Faro, Portugal, and School of Biomedical Engineering and Imaging Sciences, King's College London, UK\n\n## \ud83d\udcdc License\n\nmyopari is open-source software licensed under the [MIT License](https://github.com/QBioImaging/myopari/blob/main/LICENSE).\n",
+    "description_content_type": "text/markdown",
+    "docs_url": null,
+    "download_url": null,
+    "downloads": {
+      "last_day": -1,
+      "last_month": -1,
+      "last_week": -1
+    },
+    "dynamic": [
+      "License-File"
+    ],
+    "home_page": null,
+    "keywords": null,
+    "license": "MIT",
+    "license_expression": null,
+    "license_files": [
+      "LICENSE"
+    ],
+    "maintainer": null,
+    "maintainer_email": null,
+    "name": "myopari",
+    "package_url": "https://pypi.org/project/myopari/",
+    "platform": null,
+    "project_url": "https://pypi.org/project/myopari/",
+    "project_urls": null,
+    "provides_extra": null,
+    "release_url": "https://pypi.org/project/myopari/1.0.8/",
+    "requires_dist": [
+      "napari",
+      "scikit-image",
+      "onnxruntime-gpu[cuda,cudnn]; platform_machine == \"x86_64\" or platform_machine == \"AMD64\"",
+      "onnxruntime; platform_machine != \"x86_64\" and platform_machine != \"AMD64\"",
+      "huggingface-hub",
+      "platformdirs",
+      "napari-itk-io",
+      "SimpleITK"
+    ],
+    "requires_python": ">=3.9",
+    "summary": "User-Friendly AI Software for Automated Quantitative CMR Reporting on Low-Cost, Energy-Efficient Devices",
+    "version": "1.0.8",
+    "yanked": false,
+    "yanked_reason": null
+  },
+  "last_serial": 45659777,
+  "ownership": {
+    "organization": null,
+    "roles": [
+      {
+        "role": "Owner",
+        "user": "nhatthdyh"
+      }
+    ]
+  },
+  "releases": {
+    "0.1.2": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "db3a877da736ce8284f27ca792f18945ac1bd84391cd1dc01d6e6099ce89a820"
+        },
+        "digests": {
+          "blake2b_256": "48222490316d85e6686244ebe6299a5204f5d877f6d690648acd0a164f7b905b",
+          "md5": "7a6564d16c78a60a1be329fa0a497fdd",
+          "sha256": "25ee8f120d4a3c0b0788eacaa9059af2fd97ad1c101253930fa989bd671c536d"
+        },
+        "downloads": -1,
+        "filename": "myopari-0.1.2-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "7a6564d16c78a60a1be329fa0a497fdd",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 18942,
+        "upload_time": "2026-07-29T14:47:11",
+        "upload_time_iso_8601": "2026-07-29T14:47:11.582878Z",
+        "url": "https://files.pythonhosted.org/packages/48/22/2490316d85e6686244ebe6299a5204f5d877f6d690648acd0a164f7b905b/myopari-0.1.2-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "73e5ca7c8d2e98a1932e7060de03583b26996026b0dd29a8afa2b35d3914e365",
+          "md5": "a0281d6dc8023c379e0b299594dd1c29",
+          "sha256": "f589e081022223dc05b0d5024fca2ad12b251a1a355a5d5b8d0f551625a2556b"
+        },
+        "downloads": -1,
+        "filename": "myopari-0.1.2.tar.gz",
+        "has_sig": false,
+        "md5_digest": "a0281d6dc8023c379e0b299594dd1c29",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 18941,
+        "upload_time": "2026-07-29T14:47:12",
+        "upload_time_iso_8601": "2026-07-29T14:47:12.713337Z",
+        "url": "https://files.pythonhosted.org/packages/73/e5/ca7c8d2e98a1932e7060de03583b26996026b0dd29a8afa2b35d3914e365/myopari-0.1.2.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "0.1.3": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "1fc202fbc9d05c1e6a7f4033fff8d16cb31ddfd47b76ebbc0c301bea6cc00edd"
+        },
+        "digests": {
+          "blake2b_256": "ab9efd4e36e447625ff0c091b881e9f0034775ee5d8a221a6b4a896d5230a7c5",
+          "md5": "f2a50aa486b0680d7e3447ac1a306aff",
+          "sha256": "f5b0c5930fd2d4162850b920fca951335775b4532566eca6c603ac555f5f50e8"
+        },
+        "downloads": -1,
+        "filename": "myopari-0.1.3-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "f2a50aa486b0680d7e3447ac1a306aff",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 10444132,
+        "upload_time": "2026-07-29T14:53:33",
+        "upload_time_iso_8601": "2026-07-29T14:53:33.846958Z",
+        "url": "https://files.pythonhosted.org/packages/ab/9e/fd4e36e447625ff0c091b881e9f0034775ee5d8a221a6b4a896d5230a7c5/myopari-0.1.3-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "7bc100ee2ee3b9b77037229095517edbdaee893058f6f82d9449ef8c2e50b551",
+          "md5": "1cd414d9c08ed5885aa32ee26e2440c5",
+          "sha256": "202c4b767995aead9eb1f732459d69584b73a6f61fb4f4f7bfbef222af8fbad2"
+        },
+        "downloads": -1,
+        "filename": "myopari-0.1.3.tar.gz",
+        "has_sig": false,
+        "md5_digest": "1cd414d9c08ed5885aa32ee26e2440c5",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 10443837,
+        "upload_time": "2026-07-29T14:53:36",
+        "upload_time_iso_8601": "2026-07-29T14:53:36.554031Z",
+        "url": "https://files.pythonhosted.org/packages/7b/c1/00ee2ee3b9b77037229095517edbdaee893058f6f82d9449ef8c2e50b551/myopari-0.1.3.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "0.1.4": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "59a2fe8b193b454079b1bdd383187b9054a0028bed8cc4c4a55b6c8631021f0f"
+        },
+        "digests": {
+          "blake2b_256": "fcdbad4ca9de1f854e222557ce674ded2a2b3744960a61f9789dc36f7241f518",
+          "md5": "6413800b1581303f3a937a14b0520d81",
+          "sha256": "4cd5b7cd21b4bb5bd619d072d65ed72f2c3feb1065248fb906a07e60c8bae8ff"
+        },
+        "downloads": -1,
+        "filename": "myopari-0.1.4-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "6413800b1581303f3a937a14b0520d81",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 10445795,
+        "upload_time": "2026-08-13T16:49:50",
+        "upload_time_iso_8601": "2026-08-13T16:49:50.810513Z",
+        "url": "https://files.pythonhosted.org/packages/fc/db/ad4ca9de1f854e222557ce674ded2a2b3744960a61f9789dc36f7241f518/myopari-0.1.4-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "32d88ac7782113fc1616ed8d546087c6a3acb5ed1f67272a3e9a2c683f604a2c",
+          "md5": "49060c476307393af2029a03ed2e6d32",
+          "sha256": "37e0f561cd9a9018fd1c0c7cc9714c71407d5f96b97d6b730e9aa1b0253d87b1"
+        },
+        "downloads": -1,
+        "filename": "myopari-0.1.4.tar.gz",
+        "has_sig": false,
+        "md5_digest": "49060c476307393af2029a03ed2e6d32",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 10446959,
+        "upload_time": "2026-08-13T16:49:53",
+        "upload_time_iso_8601": "2026-08-13T16:49:53.151408Z",
+        "url": "https://files.pythonhosted.org/packages/32/d8/8ac7782113fc1616ed8d546087c6a3acb5ed1f67272a3e9a2c683f604a2c/myopari-0.1.4.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "0.1.5": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "26af0ee87090447680ad8b148f87c095151d3439ac09c3160afaed712df42573"
+        },
+        "digests": {
+          "blake2b_256": "1361fb99e66ff7485a7711859b7c03f48fa6300ca201770b291d4a9332bd72f9",
+          "md5": "9eeacce40f0e79885ea08b694338126c",
+          "sha256": "324daec6152ae003a4bfa7299700831cf3b626794602f7f170dfe1314cc01e5f"
+        },
+        "downloads": -1,
+        "filename": "myopari-0.1.5-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "9eeacce40f0e79885ea08b694338126c",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 10447540,
+        "upload_time": "2026-08-15T05:23:47",
+        "upload_time_iso_8601": "2026-08-15T05:23:47.806704Z",
+        "url": "https://files.pythonhosted.org/packages/13/61/fb99e66ff7485a7711859b7c03f48fa6300ca201770b291d4a9332bd72f9/myopari-0.1.5-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "9822ea941f6941ca1d72018c2bfc0cbcc65f0cabf365d648a5138f7834ec7ced",
+          "md5": "78b1be5cf1414f24df4bddab0202294d",
+          "sha256": "07ff694892f8cbcc0b799562be410c03237826c8cd655b5db61396328c80faa9"
+        },
+        "downloads": -1,
+        "filename": "myopari-0.1.5.tar.gz",
+        "has_sig": false,
+        "md5_digest": "78b1be5cf1414f24df4bddab0202294d",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 10448820,
+        "upload_time": "2026-08-15T05:23:50",
+        "upload_time_iso_8601": "2026-08-15T05:23:50.105508Z",
+        "url": "https://files.pythonhosted.org/packages/98/22/ea941f6941ca1d72018c2bfc0cbcc65f0cabf365d648a5138f7834ec7ced/myopari-0.1.5.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "0.1.6": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "2883a88d84086a69b030f0a85b81eab3881c3b3d561a9fb1bcf0ff451cfc7254"
+        },
+        "digests": {
+          "blake2b_256": "4ceed7644b52887fc83817c34291725c5e28d28412e8b6881541d1b7ad7fb33e",
+          "md5": "de6025df457324cc8b8119f6f450946a",
+          "sha256": "65c0067dadfecb4372411b409a4e9d1a901f16aefa53375df0fcaea423e3e393"
+        },
+        "downloads": -1,
+        "filename": "myopari-0.1.6-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "de6025df457324cc8b8119f6f450946a",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 10447445,
+        "upload_time": "2026-08-17T01:59:47",
+        "upload_time_iso_8601": "2026-08-17T01:59:47.062247Z",
+        "url": "https://files.pythonhosted.org/packages/4c/ee/d7644b52887fc83817c34291725c5e28d28412e8b6881541d1b7ad7fb33e/myopari-0.1.6-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "937b5ee917fbffd61046a5cc15eb0018aba6940e0e8506eb0c2d87defdd2080a",
+          "md5": "01d32a9e2f7105e105df7f6184c9fce0",
+          "sha256": "befc676785cdd2f12c2f816de17c1d0436d8df02f7da4b17941652a3e3ae93a7"
+        },
+        "downloads": -1,
+        "filename": "myopari-0.1.6.tar.gz",
+        "has_sig": false,
+        "md5_digest": "01d32a9e2f7105e105df7f6184c9fce0",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 10448768,
+        "upload_time": "2026-08-17T01:59:49",
+        "upload_time_iso_8601": "2026-08-17T01:59:49.469325Z",
+        "url": "https://files.pythonhosted.org/packages/93/7b/5ee917fbffd61046a5cc15eb0018aba6940e0e8506eb0c2d87defdd2080a/myopari-0.1.6.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "0.1.7": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "ba1d9048f9d5fbae83c5fc7cd26353527df426bea5f90d674bc85fa2f38dd833"
+        },
+        "digests": {
+          "blake2b_256": "eca0731f32c733886fcf97ebaa80394d7b62e7d27b6bca5f410f2f5f158ffe63",
+          "md5": "ab5a2c37dbc568efdb5aaa03cb3d8285",
+          "sha256": "9174afee43dc3b82a79f3f122e2ae3e245349406f2cde51dbe1ef08f98d3a604"
+        },
+        "downloads": -1,
+        "filename": "myopari-0.1.7-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "ab5a2c37dbc568efdb5aaa03cb3d8285",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 10447725,
+        "upload_time": "2026-11-17T15:30:42",
+        "upload_time_iso_8601": "2026-11-17T15:30:42.867499Z",
+        "url": "https://files.pythonhosted.org/packages/ec/a0/731f32c733886fcf97ebaa80394d7b62e7d27b6bca5f410f2f5f158ffe63/myopari-0.1.7-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "b40e848886b88dac86a08dfcfb3f9bd061048804ab6317f4ed5be2514b6efbc1",
+          "md5": "9a1a6e67f4abfc10fb7ce26c3af974f6",
+          "sha256": "ec97aa755af7d6fde938d95f2044f7353f7c3f8f58e939696325b4d0d7b9d206"
+        },
+        "downloads": -1,
+        "filename": "myopari-0.1.7.tar.gz",
+        "has_sig": false,
+        "md5_digest": "9a1a6e67f4abfc10fb7ce26c3af974f6",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 10449046,
+        "upload_time": "2026-11-17T15:30:47",
+        "upload_time_iso_8601": "2026-11-17T15:30:47.080195Z",
+        "url": "https://files.pythonhosted.org/packages/b4/0e/848886b88dac86a08dfcfb3f9bd061048804ab6317f4ed5be2514b6efbc1/myopari-0.1.7.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "1.0.0": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "bc17bef85d394910b4453384373d400e74cedcde496fc8fa84f2462125840415"
+        },
+        "digests": {
+          "blake2b_256": "ec057689c6e6ce16bb514c56a6068511d7f097dad31bbfde3da18bf6bfbd1a11",
+          "md5": "957f2db480d23d173c186a470e633e3c",
+          "sha256": "abfbb0b2bfc46bc26b5fa6e63e87b78a3cf6e8df6d7c3af341cd8f48f73d7ddb"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.0-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "957f2db480d23d173c186a470e633e3c",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 901733,
+        "upload_time": "2026-12-20T02:25:34",
+        "upload_time_iso_8601": "2026-12-20T02:25:34.878055Z",
+        "url": "https://files.pythonhosted.org/packages/ec/05/7689c6e6ce16bb514c56a6068511d7f097dad31bbfde3da18bf6bfbd1a11/myopari-1.0.0-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "654d8405fd22a9e8fd7eec7f455a94177b32d37bb57f92aa4df6b3a5a918e456",
+          "md5": "d057b955c94c376bc1d58af75d5a06bb",
+          "sha256": "68f81eb70146b8ef8ae036f65228c86d276cffdff628f2cbddee0b87a7001f88"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.0.tar.gz",
+        "has_sig": false,
+        "md5_digest": "d057b955c94c376bc1d58af75d5a06bb",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 912231,
+        "upload_time": "2026-12-20T02:25:36",
+        "upload_time_iso_8601": "2026-12-20T02:25:36.183977Z",
+        "url": "https://files.pythonhosted.org/packages/65/4d/8405fd22a9e8fd7eec7f455a94177b32d37bb57f92aa4df6b3a5a918e456/myopari-1.0.0.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "1.0.1": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "a10622a14ea7f751fe340de7cb628b1c8cd5eac88b20da623f6fa59cffc97dd4"
+        },
+        "digests": {
+          "blake2b_256": "604b0a69bdc3564e0f7a81fa027263221062d7428e4602777232dfeebddde43f",
+          "md5": "2be1f2ca0a49ae9c0ec14f3ef5fa89ea",
+          "sha256": "8cb564da000a35a73ca0995433823f834da1b942a4ebe5169d6a38db3bf256ce"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.1-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "2be1f2ca0a49ae9c0ec14f3ef5fa89ea",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 901738,
+        "upload_time": "2026-12-20T05:01:04",
+        "upload_time_iso_8601": "2026-12-20T05:01:04.169913Z",
+        "url": "https://files.pythonhosted.org/packages/60/4b/0a69bdc3564e0f7a81fa027263221062d7428e4602777232dfeebddde43f/myopari-1.0.1-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "13639983ad0c6e870957245239803fbd673e4e5064f12bb8924b9412c736e8ef",
+          "md5": "767220c42a84c3e3f85c988c71bb7c88",
+          "sha256": "55b950cb50641a65f5d57e4f7f7a047f95db6033be3ee954789f7290d2ada82b"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.1.tar.gz",
+        "has_sig": false,
+        "md5_digest": "767220c42a84c3e3f85c988c71bb7c88",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 912225,
+        "upload_time": "2026-12-20T05:01:05",
+        "upload_time_iso_8601": "2026-12-20T05:01:05.718451Z",
+        "url": "https://files.pythonhosted.org/packages/13/63/9983ad0c6e870957245239803fbd673e4e5064f12bb8924b9412c736e8ef/myopari-1.0.1.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "1.0.2": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "08ae6c9d4a0248b208ce90978ba82ae543eeb9abf9c4345b80833e5164ad0b4a"
+        },
+        "digests": {
+          "blake2b_256": "1abf6ac35baa9855246145b9f3b16c2cc9cdafd9e5ee3e002db95ab5401ce7af",
+          "md5": "cf26131d469a9aa5d5c70a54bd38c053",
+          "sha256": "7175c4e333d684234f4ecf0f6c2b8483a29d7ea17cdbbe3cf89087eb4fb73655"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.2-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "cf26131d469a9aa5d5c70a54bd38c053",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 902133,
+        "upload_time": "2026-12-20T05:05:17",
+        "upload_time_iso_8601": "2026-12-20T05:05:17.868913Z",
+        "url": "https://files.pythonhosted.org/packages/1a/bf/6ac35baa9855246145b9f3b16c2cc9cdafd9e5ee3e002db95ab5401ce7af/myopari-1.0.2-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "4594786d3f36124aeffffbe0bf32958d0c38bb379adeb42fb510e0a524cefb04",
+          "md5": "7474d714d94366dae821b5dae619610d",
+          "sha256": "d127884b7a38a5fc99ec905de4e959db36df83d443062f30ec902f0f23a92549"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.2.tar.gz",
+        "has_sig": false,
+        "md5_digest": "7474d714d94366dae821b5dae619610d",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 912848,
+        "upload_time": "2026-12-20T05:05:19",
+        "upload_time_iso_8601": "2026-12-20T05:05:19.366545Z",
+        "url": "https://files.pythonhosted.org/packages/45/94/786d3f36124aeffffbe0bf32958d0c38bb379adeb42fb510e0a524cefb04/myopari-1.0.2.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "1.0.3": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "5e33e737963256b022f9841aaabcab4005c8e79ed7bf6e7972a52985d738b5f0"
+        },
+        "digests": {
+          "blake2b_256": "5a210a8a1c0dd61ead51d001cff8595471b9983ef235c8d2bee9baccdd846df3",
+          "md5": "93248b3b73d07e37bff1503761a9cd3b",
+          "sha256": "e3767b6a215e6eda14ee310abb79868e4160609c7c2a8b61f2d7a3dde9eb73fb"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.3-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "93248b3b73d07e37bff1503761a9cd3b",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 902192,
+        "upload_time": "2026-12-20T08:23:29",
+        "upload_time_iso_8601": "2026-12-20T08:23:29.379307Z",
+        "url": "https://files.pythonhosted.org/packages/5a/21/0a8a1c0dd61ead51d001cff8595471b9983ef235c8d2bee9baccdd846df3/myopari-1.0.3-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "bb0f89b7ebe56f024d1594fd815a8b4fdf9e5fc646b566fbe9c96c931c028a16",
+          "md5": "4afe1b8e55157860e4d3fb03662f32e2",
+          "sha256": "4b7bc7a90e093518f40c986016dfff1c7918c299149331422d96a5b4bbad4e24"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.3.tar.gz",
+        "has_sig": false,
+        "md5_digest": "4afe1b8e55157860e4d3fb03662f32e2",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 912966,
+        "upload_time": "2026-12-20T08:23:30",
+        "upload_time_iso_8601": "2026-12-20T08:23:30.965000Z",
+        "url": "https://files.pythonhosted.org/packages/bb/0f/89b7ebe56f024d1594fd815a8b4fdf9e5fc646b566fbe9c96c931c028a16/myopari-1.0.3.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "1.0.4": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "7bb5ff77425f76ec73bff5c92dc7448952f6133a8688a2eec6281900a60bcee3"
+        },
+        "digests": {
+          "blake2b_256": "c4a4e510e37ef3476333b4fbc977155905a5c0d2d5ae1a3c1c4ec44bcd774ad2",
+          "md5": "e32d96261636dd7a5b837e0b1d9f34b1",
+          "sha256": "74d82559313f1b23df7ce08f9efdff172f2b88b51d8cfa916a655f9ef9f68b33"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.4-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "e32d96261636dd7a5b837e0b1d9f34b1",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 902754,
+        "upload_time": "2026-12-20T08:37:58",
+        "upload_time_iso_8601": "2026-12-20T08:37:58.552629Z",
+        "url": "https://files.pythonhosted.org/packages/c4/a4/e510e37ef3476333b4fbc977155905a5c0d2d5ae1a3c1c4ec44bcd774ad2/myopari-1.0.4-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "15ac5598e715611b3b819bf1e8ea70eb63d2f5ee36d9ed15b0275855f6a3d9a7",
+          "md5": "63eaa5aa9a7292a4a7c7bb50cf789de2",
+          "sha256": "608dac1d3d02be0d946488d13be66359707eddb500061b2f2615c3ce91ffb224"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.4.tar.gz",
+        "has_sig": false,
+        "md5_digest": "63eaa5aa9a7292a4a7c7bb50cf789de2",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 913529,
+        "upload_time": "2026-12-20T08:38:00",
+        "upload_time_iso_8601": "2026-12-20T08:38:00.466190Z",
+        "url": "https://files.pythonhosted.org/packages/15/ac/5598e715611b3b819bf1e8ea70eb63d2f5ee36d9ed15b0275855f6a3d9a7/myopari-1.0.4.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "1.0.5": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "03cf6838d58593d24aa00d437e320690ae291394965c80b0d44a5865452d9f84"
+        },
+        "digests": {
+          "blake2b_256": "ce92f06095004d847c5de390e6291bf9b11361e88100b952890ada896e70f2da",
+          "md5": "a7db87a6c75071c6fdbf78472be36c5e",
+          "sha256": "de0e4f0af19ace7f6f40389d8527dff7603015be2861d9b76abd6bd1eff500de"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.5-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "a7db87a6c75071c6fdbf78472be36c5e",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 902675,
+        "upload_time": "2026-12-20T09:33:21",
+        "upload_time_iso_8601": "2026-12-20T09:33:21.624021Z",
+        "url": "https://files.pythonhosted.org/packages/ce/92/f06095004d847c5de390e6291bf9b11361e88100b952890ada896e70f2da/myopari-1.0.5-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "8d04128ab038316571a770d0ea88b76f25bf11be40353134b650503f87a9a718",
+          "md5": "8336ab2a653e31c6defe0dd63c1a0bf6",
+          "sha256": "a672ddd0b8bb67ba0003c833478f69f280596959fea6567d6a4632d79cd0c324"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.5.tar.gz",
+        "has_sig": false,
+        "md5_digest": "8336ab2a653e31c6defe0dd63c1a0bf6",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 913365,
+        "upload_time": "2026-12-20T09:33:23",
+        "upload_time_iso_8601": "2026-12-20T09:33:23.059728Z",
+        "url": "https://files.pythonhosted.org/packages/8d/04/128ab038316571a770d0ea88b76f25bf11be40353134b650503f87a9a718/myopari-1.0.5.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "1.0.6": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "c4f528865ed47f6f4c3d4c21772303268948e011001cf4637d4dfd969151f61e"
+        },
+        "digests": {
+          "blake2b_256": "040e50ade93f9bb2b8474fe9affd5d811a1c4a85af4453fd74cac94296e61422",
+          "md5": "bc9165269fd8137d6a7a5cb122efad3f",
+          "sha256": "83263e6b66de6f755838c845d8bf0a3bb3afb694b683e02c74e4055349d4ca83"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.6-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "bc9165269fd8137d6a7a5cb122efad3f",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 902788,
+        "upload_time": "2026-12-20T09:35:33",
+        "upload_time_iso_8601": "2026-12-20T09:35:33.714610Z",
+        "url": "https://files.pythonhosted.org/packages/04/0e/50ade93f9bb2b8474fe9affd5d811a1c4a85af4453fd74cac94296e61422/myopari-1.0.6-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "0a8252f06cb63346975326ef2415fc513662f283c70db1e6210860b974b9ff80",
+          "md5": "1c69c897491ba36cc4a7f704c1c2a932",
+          "sha256": "358ba66cdfc9a856e17e0256ef7c7e5f7f843ba1a7c63c7b9aa381db38236d06"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.6.tar.gz",
+        "has_sig": false,
+        "md5_digest": "1c69c897491ba36cc4a7f704c1c2a932",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 913621,
+        "upload_time": "2026-12-20T09:35:35",
+        "upload_time_iso_8601": "2026-12-20T09:35:35.068605Z",
+        "url": "https://files.pythonhosted.org/packages/0a/82/52f06cb63346975326ef2415fc513662f283c70db1e6210860b974b9ff80/myopari-1.0.6.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "1.0.7": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "31cca24ba743c70ba02e8b4dcd106f324b77f6389ade6b7b406fe575c8c4780a"
+        },
+        "digests": {
+          "blake2b_256": "1ad6ddf1c73844110b782ef32ed4689aca750498420132f20e400d793e60855c",
+          "md5": "f0d11e888f6f829326290d4d50ec3ee9",
+          "sha256": "576b30c19392ff227eade7598c2a3b991ced8fd0ff013ffce6b2d74bd8262310"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.7-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "f0d11e888f6f829326290d4d50ec3ee9",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 902814,
+        "upload_time": "2026-12-22T13:11:52",
+        "upload_time_iso_8601": "2026-12-22T13:11:52.339845Z",
+        "url": "https://files.pythonhosted.org/packages/1a/d6/ddf1c73844110b782ef32ed4689aca750498420132f20e400d793e60855c/myopari-1.0.7-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "5483fb14d0724ca2de6641a1bd613520156abe41b44fd0ff042ba04063e61045",
+          "md5": "235a3091cb0558977eb6a61e72af6554",
+          "sha256": "4dc0ab77af9793bd2129c7c18c1b37464c4d5fed32cdd6d61208eb6df2ab56c9"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.7.tar.gz",
+        "has_sig": false,
+        "md5_digest": "235a3091cb0558977eb6a61e72af6554",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 913695,
+        "upload_time": "2026-12-22T13:11:53",
+        "upload_time_iso_8601": "2026-12-22T13:11:53.704744Z",
+        "url": "https://files.pythonhosted.org/packages/54/83/fb14d0724ca2de6641a1bd613520156abe41b44fd0ff042ba04063e61045/myopari-1.0.7.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "1.0.8": [
+      {
+        "comment_text": null,
+        "core-metadata": {
+          "sha256": "b5a1f32dfe7901607d2483c6a4b85a53e873e8fd25073e18b87f6d7c305be576"
+        },
+        "digests": {
+          "blake2b_256": "d3dfe566254be5cd41c9f93385f3211bdb22eeac2fd75ad99429079917137943",
+          "md5": "84382e8efed9434b7b68e4c10ebda7f8",
+          "sha256": "1e869d39209ab8c8fced820832e06535622ecdc21d9e55f3d0ace084ec4bb6b6"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.8-py3-none-any.whl",
+        "has_sig": false,
+        "md5_digest": "84382e8efed9434b7b68e4c10ebda7f8",
+        "packagetype": "bdist_wheel",
+        "python_version": "py3",
+        "requires_python": ">=3.9",
+        "size": 904851,
+        "upload_time": "2026-12-24T14:03:19",
+        "upload_time_iso_8601": "2026-12-24T14:03:19.417451Z",
+        "url": "https://files.pythonhosted.org/packages/d3/df/e566254be5cd41c9f93385f3211bdb22eeac2fd75ad99429079917137943/myopari-1.0.8-py3-none-any.whl",
+        "yanked": false,
+        "yanked_reason": null
+      },
+      {
+        "comment_text": null,
+        "core-metadata": false,
+        "digests": {
+          "blake2b_256": "cf18da55407c9dea1a8bafba7ab4cbda0061d18e36b92c31fe5194772e83a7a7",
+          "md5": "adfe8593bef60b296e4f2aa8b0cfa2e0",
+          "sha256": "b9011c0439e6adcc0cc4a43dac31afff0b78785c70e27f1d217c0aca8d72e01c"
+        },
+        "downloads": -1,
+        "filename": "myopari-1.0.8.tar.gz",
+        "has_sig": false,
+        "md5_digest": "adfe8593bef60b296e4f2aa8b0cfa2e0",
+        "packagetype": "sdist",
+        "python_version": "source",
+        "requires_python": ">=3.9",
+        "size": 920662,
+        "upload_time": "2026-12-24T14:03:20",
+        "upload_time_iso_8601": "2026-12-24T14:03:20.752040Z",
+        "url": "https://files.pythonhosted.org/packages/cf/18/da55407c9dea1a8bafba7ab4cbda0061d18e36b92c31fe5194772e83a7a7/myopari-1.0.8.tar.gz",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ]
+  },
+  "urls": [
+    {
+      "comment_text": null,
+      "core-metadata": {
+        "sha256": "b5a1f32dfe7901607d2483c6a4b85a53e873e8fd25073e18b87f6d7c305be576"
+      },
+      "digests": {
+        "blake2b_256": "d3dfe566254be5cd41c9f93385f3211bdb22eeac2fd75ad99429079917137943",
+        "md5": "84382e8efed9434b7b68e4c10ebda7f8",
+        "sha256": "1e869d39209ab8c8fced820832e06535622ecdc21d9e55f3d0ace084ec4bb6b6"
+      },
+      "downloads": -1,
+      "filename": "myopari-1.0.8-py3-none-any.whl",
+      "has_sig": false,
+      "md5_digest": "84382e8efed9434b7b68e4c10ebda7f8",
+      "packagetype": "bdist_wheel",
+      "python_version": "py3",
+      "requires_python": ">=3.9",
+      "size": 904851,
+      "upload_time": "2026-12-24T14:03:19",
+      "upload_time_iso_8601": "2026-12-24T14:03:19.417451Z",
+      "url": "https://files.pythonhosted.org/packages/d3/df/e566254be5cd41c9f93385f3211bdb22eeac2fd75ad99429079917137943/myopari-1.0.8-py3-none-any.whl",
+      "yanked": false,
+      "yanked_reason": null
+    },
+    {
+      "comment_text": null,
+      "core-metadata": false,
+      "digests": {
+        "blake2b_256": "cf18da55407c9dea1a8bafba7ab4cbda0061d18e36b92c31fe5194772e83a7a7",
+        "md5": "adfe8593bef60b296e4f2aa8b0cfa2e0",
+        "sha256": "b9011c0439e6adcc0cc4a43dac31afff0b78785c70e27f1d217c0aca8d72e01c"
+      },
+      "downloads": -1,
+      "filename": "myopari-1.0.8.tar.gz",
+      "has_sig": false,
+      "md5_digest": "adfe8593bef60b296e4f2aa8b0cfa2e0",
+      "packagetype": "sdist",
+      "python_version": "source",
+      "requires_python": ">=3.9",
+      "size": 920662,
+      "upload_time": "2026-12-24T14:03:20",
+      "upload_time_iso_8601": "2026-12-24T14:03:20.752040Z",
+      "url": "https://files.pythonhosted.org/packages/cf/18/da55407c9dea1a8bafba7ab4cbda0061d18e36b92c31fe5194772e83a7a7/myopari-1.0.8.tar.gz",
+      "yanked": false,
+      "yanked_reason": null
+    }
+  ],
+  "vulnerabilities": []
+}
