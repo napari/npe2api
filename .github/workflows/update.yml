@@ -8,18 +8,22 @@ on:
     - cron: 0 6 * * *
 
 jobs:
-  fetch:
-    name: Fetch
+  packages:
+    name: Find packages
     runs-on: ubuntu-latest
     permissions:
-      contents: 'write'
-      id-token: 'write'
-    defaults:
-      run:
-        shell: bash -el {0}
+      contents: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
 
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.13"
 
       - id: auth
         name: Authenticate to Google Cloud
@@ -27,22 +31,99 @@ jobs:
         with:
           credentials_json: ${{ secrets.GOOGLE_CREDENTIALS }}
 
-      # reindex requires conda to be setup
-      - uses: conda-incubator/setup-miniconda@8ee1f361103df19b6f8c8655fd3967a8ecb162d5 # v4.0.1
-        with:
-          auto-activate-base: true
-          activate-environment: ""
-
       - name: Find packages by classifier
         run: |
           python -m pip install -U pip
           python -m pip install -r requirements.txt
           python scripts/bigquery.py
 
+      - id: upload
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: packages
+          path: |
+            public/classifiers.json
+            public/pypi/
+          retention-days: 1
+
+  manifests:
+    name: Fetch manifests
+    needs: packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.13"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.packages.outputs.artifact }}
+          path: public
+
       # fetch new manifests for new/updated plugins, based on active versions found with bigquery
       - name: Fetch manifests
         run: |
+          python -m pip install -U pip
+          python -m pip install -r requirements.txt
           python scripts/fetch_manifests.py
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: manifests
+          path: |
+            public/errors.json
+            public/manifest/
+          retention-days: 1
+
+  publish:
+    name: Publish
+    needs: [packages, manifests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash -el {0}
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 # zizmor: ignore[artipacked] it commits the new data
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.packages.outputs.artifact }}
+          path: fetched/packages
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: manifests
+          path: fetched/manifests
+
+      # only the JSON files we expect, and no links
+      - name: Add the new data
+        run: |
+          rsync -r --include=/classifiers.json \
+            --include=/pypi/ --include='/pypi/*.json' --exclude='*' fetched/packages/ public/
+          rsync -r --include=/errors.json \
+            --include=/manifest/ --include='/manifest/*.json' --exclude='*' fetched/manifests/ public/
+          rm -rf fetched
+
+      # reindex requires conda to be setup
+      - uses: conda-incubator/setup-miniconda@8ee1f361103df19b6f8c8655fd3967a8ecb162d5 # v4.0.1
+        with:
+          auto-activate-base: true
+          activate-environment: ""
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -U pip
+          python -m pip install -r requirements.txt
 
       # validate and re-index plugin versions in case new ones have been
       # retrieved from bigquery
